@@ -24,7 +24,15 @@
                         <x-field name="contact[phone]" type="tel" :label="__('Phone')" :value="$club['phone']" required />
                         <x-field name="contact[whatsapp]" :label="__('WhatsApp number with 91')" :value="$club['whatsapp']" inputmode="numeric" required />
                         <x-field name="contact[email]" type="email" :label="__('Email')" :value="$club['email']" />
-                        <x-field name="contact[upi]" :label="__('UPI ID')" :value="$club['upi']" />
+                        @if (\App\Http\Requests\Admin\SettingsRequest::mayChangeUpi(auth()->user()))
+                            <x-field name="contact[upi]" :label="__('UPI ID')" :value="$club['upi']" />
+                        @else
+                            <div>
+                                <span class="label">{{ __('UPI ID') }}</span>
+                                <p class="num text-[15px]">{{ $club['upi'] ?: '—' }}</p>
+                                <p class="text-[13px] text-ink-2">{{ __('Only the treasurer or the secretary can change where members pay.') }}</p>
+                            </div>
+                        @endif
                         <x-field name="contact[facebook]" type="url" label="Facebook" :value="$club['social']['facebook'] ?? ''" />
                         <x-field name="contact[instagram]" type="url" label="Instagram" :value="$club['social']['instagram'] ?? ''" />
                         <x-field name="contact[youtube]" type="url" label="YouTube" :value="$club['social']['youtube'] ?? ''" />

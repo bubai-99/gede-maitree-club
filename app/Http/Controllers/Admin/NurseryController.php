@@ -13,6 +13,7 @@ use App\Models\User;
 use App\Nursery\NurseryCounter;
 use App\Nursery\NurseryException;
 use App\Passes\GateKeeper;
+use App\Rules\UtrNotUsed;
 use App\Support\SiteSettings;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -47,7 +48,7 @@ class NurseryController extends Controller
             'family_no' => ['nullable', 'string', 'max:20'],
             'buyer_name' => ['nullable', 'string', 'max:120'],
             'mode' => ['required', Rule::in([PaymentMode::Cash->value, PaymentMode::Upi->value])],
-            'upi_ref' => ['nullable', 'string', 'regex:/^[A-Za-z0-9]{6,40}$/'],
+            'upi_ref' => ['nullable', 'string', 'regex:/^[A-Za-z0-9]{6,40}$/', new UtrNotUsed],
         ]);
 
         $family = null;

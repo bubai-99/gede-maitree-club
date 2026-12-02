@@ -2,7 +2,9 @@
 
 use App\Http\Middleware\EnsureCommittee;
 use App\Http\Middleware\EnsureMember;
+use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\SetLocale;
+use App\Payments\NotEnoughMoney;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -17,6 +19,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->web(append: [
             SetLocale::class,
+            SecurityHeaders::class,
         ]);
 
         $middleware->alias([
@@ -43,4 +46,10 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
+
+        // Not enough cash or bank in a book: back to the form with the amount marked, wherever
+        // the khoroch was entered (khata, catering order, nursery stock).
+        $exceptions->render(fn (NotEnoughMoney $e, Request $request) => $request->expectsJson()
+            ? response()->json(['message' => $e->translated(), 'errors' => ['amount' => [$e->translated()]]], 422)
+            : back()->withInput()->withErrors(['amount' => $e->translated()]));
     })->create();

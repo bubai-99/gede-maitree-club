@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Enums\BookCode;
+use App\Enums\LedgerAccount;
 use App\Enums\LedgerHead;
 use App\Enums\LedgerType;
 use App\Enums\Role;
@@ -112,6 +113,7 @@ class NurseryCounterTest extends TestCase
 
     public function test_stock_in_with_a_cost_and_a_loss(): void
     {
+        $this->openingJoma(BookCode::Nursery, LedgerAccount::Cash, 1000);
         $this->actingAs($this->incharge)->post(route('admin.nursery.stock.in', $this->tulsi), ['qty' => 20, 'cost' => 25, 'account' => 'cash', 'from' => 'Sample wholesale'])->assertSessionHas('status');
         $this->assertSame(30, $this->tulsi->refresh()->stock);
         $cost = LedgerEntry::query()->where('head', LedgerHead::PlantsAndPots->value)->sole();
@@ -119,7 +121,7 @@ class NurseryCounterTest extends TestCase
         $this->assertSame(StockMove::class, $cost->source_type);
 
         $this->actingAs($this->incharge)->post(route('admin.nursery.stock.in', $this->hibiscus), ['qty' => 5, 'account' => 'cash'])->assertSessionHas('status');
-        $this->assertSame(1, LedgerEntry::query()->count());
+        $this->assertSame(2, LedgerEntry::query()->count());
 
         $this->actingAs($this->incharge)->post(route('admin.nursery.stock.loss', $this->tulsi), ['qty' => 2, 'reason' => 'died'])->assertSessionHas('status');
         $this->assertSame(28, $this->tulsi->refresh()->stock);

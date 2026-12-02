@@ -33,7 +33,9 @@ return [
         'local' => [
             'driver' => 'local',
             'root' => storage_path('app/private'),
-            'serve' => true,
+            // Private files (member photos, bill photos) are served only through controllers
+            // that check who is asking; no signed /storage/{path} routes.
+            'serve' => false,
             'throw' => false,
             'report' => false,
         ],

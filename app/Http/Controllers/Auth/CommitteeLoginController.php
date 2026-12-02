@@ -20,7 +20,7 @@ class CommitteeLoginController extends Controller
     {
         $user = $request->user();
 
-        if ($user instanceof User && $user->isCommitteeMember()) {
+        if ($user instanceof User && $user->isCommitteeMember() && $request->session()->get(MemberLoginController::BY_CODE) !== true) {
             return redirect()->route('admin.dashboard');
         }
 

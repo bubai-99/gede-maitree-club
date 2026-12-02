@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Concerns;
 
 use App\Enums\PaymentStatus;
+use App\Rules\UtrNotUsed;
 use Illuminate\Validation\Rule;
 
 /**
@@ -36,6 +37,8 @@ trait ValidatesUtr
             'string',
             'regex:/^\d{12}$/',
             Rule::unique('payments', 'upi_ref')->where(fn ($query) => $query->whereIn('status', PaymentStatus::holdingUtr())),
+            // …and is not already a chanda, catering or nursery credit.
+            new UtrNotUsed(includePayments: false),
         ];
     }
 

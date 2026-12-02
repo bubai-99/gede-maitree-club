@@ -22,6 +22,8 @@ class OtpLoginController extends Controller
 
     public function send(Request $request): RedirectResponse
     {
+        abort_unless(OneTimeCodes::available(), 404);
+
         $request->validate(['phone' => ['required', 'string', 'regex:/^[0-9+\-\s]{10,16}$/']]);
 
         $phone = User::normalisePhone($request->string('phone')->toString());
@@ -58,6 +60,8 @@ class OtpLoginController extends Controller
 
     public function verify(Request $request): RedirectResponse
     {
+        abort_unless(OneTimeCodes::available(), 404);
+
         $request->validate(['code' => ['required', 'digits:6']]);
 
         $phone = (string) $request->session()->get('otp_phone', '');
@@ -72,6 +76,11 @@ class OtpLoginController extends Controller
         Auth::login($user);
         $request->session()->forget('otp_phone');
 
-        return MemberLoginController::signedIn($request, $user, route('member.home'));
+        $response = MemberLoginController::signedIn($request, $user, route('member.home'));
+        // A code opens the member app only. A committee member who is also in a family still
+        // signs in with their password to open the console.
+        $request->session()->put(MemberLoginController::BY_CODE, true);
+
+        return $response;
     }
 }

@@ -45,6 +45,26 @@ CREATE DATABASE gede_maitree OWNER gmc;
 CREATE DATABASE gede_maitree_testing OWNER gmc;
 ```
 
+### Local setup with DDEV (`https://club-dev.ddev.site`)
+
+The development copy runs in [DDEV](https://ddev.com) as the project `club-dev` (PHP 8.4, PostgreSQL 17,
+Node 20; config in `.ddev/config.yaml`):
+
+```bash
+ddev config --project-name=club-dev --project-type=laravel --docroot=public --php-version=8.4 --database=postgres:17 --nodejs-version=20
+ddev start
+cp .env.example .env    # APP_URL=https://club-dev.ddev.site, DB_HOST=db, DB_DATABASE/USERNAME/PASSWORD=db
+ddev composer install && ddev npm install
+ddev artisan key:generate
+ddev artisan migrate --seed && ddev artisan storage:link
+ddev npm run build      # or ddev npm run dev while working on the front end
+```
+
+For the tests, create the test database once
+(`ddev exec -s db 'psql -U db -d db -c "CREATE DATABASE gede_maitree_testing OWNER db;"'`) and put
+`DB_HOST=db`, `DB_USERNAME=db`, `DB_PASSWORD=db` and the `APP_KEY` from `.env` in `.env.testing`; then
+`ddev artisan test`.
+
 ## Tests and checks
 
 Tests run against the PostgreSQL database `gede_maitree_testing` (see `phpunit.xml`). Put the
@@ -103,9 +123,18 @@ is both can use both.
   sign-out; every form has a CSRF token.
 - Forgotten passwords: `/forgot-password` emails a reset link. The mail driver is `log` until the
   club has an email account, so the link is written to `storage/logs/laravel.log`.
+- Setting a new password from a reset link signs that account out on every other device.
 - One-time codes: `App\Contracts\OtpSender` with a log-only driver (`OTP_DRIVER=log`) that writes
   the code to the log. Real SMS in India needs a DLT-registered sender and template; add a driver
-  for the chosen SMS provider when the club has one.
+  for the chosen SMS provider when the club has one. With the log driver, sign-in by code is
+  **switched off in production** (`OneTimeCodes::available()`): the tab is hidden and the routes
+  answer 404, because codes in a log file must never be how a live site signs people in.
+- A code is valid for 10 minutes from when it was sent (wrong tries do not extend it), has five tries
+  (counted atomically before the check, so parallel guesses cannot each get a free try), and a phone
+  number gets at most ten wrong codes a day across all codes: asking for a new code does not reset that.
+- **A one-time code opens the member app only.** A committee member who is also in a family and signed
+  in with a code is treated as not signed in to the console (`EnsureCommittee`); they sign in there
+  with their password. A stolen SMS code can never open the books.
 
 ### Roles
 
@@ -212,6 +241,16 @@ configuration (`App\Payments\PaymentGateway`):
   "Open UPI app" button on phones. The member types the 12-digit UTR (unique among live payments, also
   enforced by a partial unique index); the treasurer confirms or rejects it in the console.
 
+**One UTR, one book.** A bank credit can be counted only once across all books: a UPI reference already on
+a live dues payment, a chanda receipt (sponsors included), a catering payment or a nursery sale is refused
+everywhere else (`App\Payments\UtrRegistry`, rule `App\Rules\UtrNotUsed`; cancelled and rejected lines do
+not hold their reference). The bank-statement import never auto-confirms a dues payment whose UTR is
+already counted in another book; it lists the line for checking by hand.
+
+**The club's UPI ID** (Settings → club details, used when `CLUB_UPI_ID` is blank) can be changed only by
+someone who manages fees (Treasurer, Admin). The Website editor sees it but cannot change where members
+pay. Setting `CLUB_UPI_ID` in `.env` on the server fixes it for everyone.
+
 The statement (`/app/dues`) shows a financial year month by month (paid, due, checking, waived,
 upcoming), and receipts have a printable page (print styles hide the app around it; "Save as PDF" in
 the browser's print dialog keeps a copy).
@@ -262,6 +301,13 @@ processing fails the answer is 500 and Razorpay retries.
   hand-written entries (book, joma or khoroch or a cash deposit/withdrawal, head, cash or bank, note and an
   optional bill photo kept on the private disk), and reversals with a note (entries are never edited or
   deleted). The catering and nursery in-charges see their own book and write their own entries in it.
+  - **No negative cash or bank.** A khoroch or deposit cannot take a book's cash in hand below zero, and a
+    bank khoroch or withdrawal cannot take its bank below zero (`Khata::ensureFunds`, for every path that
+    spends: khata form, catering expenses and wages, nursery stock). The form says how much is there and
+    suggests recording the missing joma or a withdrawal first. Each book is checked on its own.
+  - **Receipt lines are not reversed on their own.** A khata line that belongs to a numbered receipt (dues
+    payment, chanda, catering payment, nursery sale) shows *From a receipt* instead of *Reverse*: cancel the
+    receipt, so the receipt and the khata always agree. This applies to the Admin too.
 - **Cash & bank** (`/admin/cash`): cash and bank of each book as the khata says, recent deposits, and UPI
   money still waiting to be matched.
 - **Reports** (`/admin/reports`): subscriptions collected month by month (receipts, cash, UPI, online)
@@ -417,11 +463,71 @@ printed; use *Forgot password* to try a volunteer's view), the Saraswati Puja dr
 from "Sample donor" names, three sponsors, one handover and two sample puja expenses, and registrations with
 passes for the sample events that need a pass.
 
+## AGM voting (console → AGM voting, member app → Voting)
+
+One vote per **active** member family, secret ballot.
+
+- **Opening a poll** (`/admin/voting/new`, permission `polls.manage`: the Secretary/Admin): question and
+  optional details in English and Bengali, two to eight choices, when voting opens (empty = now) and
+  closes. Once anyone has voted the poll cannot be edited or deleted, only closed.
+- **The whole committee** can see the polls, the turnout (families voted / active families) and the count.
+  *Close voting now* ends a poll early. Opening, closing and deleting are in the audit log.
+- **Members** see open polls on their home screen ("Your family's vote is waiting") and under *Voting*;
+  they pick one choice and *Cast vote*. Any phone of the family can vote, but only once for the family
+  (unique index on poll and family, so two phones at the same moment cannot both count). Members see the
+  result (votes, percentages, turnout) only when voting has closed.
+- **Secret ballot:** a vote writes a ballot row (this family voted; no choice) and adds one to the option's
+  count in `poll_tallies` (a number; no family, no time). Nothing in the database links a family to its
+  choice, so not even someone with database access can see who voted for what.
+
+Code: `App\Polls\BallotBox`, `App\Http\Controllers\Admin\PollController`,
+`App\Http\Controllers\Member\PollController`, tables `polls`, `poll_ballots`, `poll_tallies`. Sample data
+(`SamplePollsSeeder`): one open poll (the sample member family has not voted) and one closed last year.
+After pulling this change on an existing database run `php artisan migrate` and
+`php artisan db:seed --class=RoleSeeder` (adds the `polls.manage` permission).
+
+## Security
+
+What protects the site, beyond Laravel's defaults (CSRF tokens, hashed passwords, escaped output):
+
+- Every console route needs a committee sign-in and a role check on the server (`EnsureCommittee`,
+  policies, `Gate::authorize`); every member route checks that the record belongs to the family.
+- Browser headers on every page (`App\Http\Middleware\SecurityHeaders`): no framing by other sites
+  (clickjacking), `nosniff`, a strict referrer policy, camera for this site only, HSTS in production over
+  HTTPS, and `Cache-Control: no-store` on signed-in pages so receipts and books are not kept in shared caches.
+- Money: amounts are always worked out on the server; Razorpay signatures and webhooks are verified;
+  receipt numbers are locked per series; no money record is ever deleted; one UTR is counted in one book only;
+  cash and bank cannot go below zero.
+- Uploads are images only (no SVG), stored with server-made names; member photos and bill photos are on
+  the private disk and served only through controllers that check who is asking.
+- `composer audit` and `npm audit` should be clean before each release.
+
+### Before going live (production checklist)
+
+In the server's `.env`:
+
+```dotenv
+APP_ENV=production
+APP_DEBUG=false            # never true on a live site: error pages would show secrets
+APP_URL=https://<the club's domain>
+LOG_LEVEL=warning
+SESSION_SECURE_COOKIE=true # cookies only over HTTPS
+SESSION_ENCRYPT=true
+CLUB_UPI_ID=<club>@<bank>  # fixes where members pay
+MAIL_MAILER=smtp           # not log: password-reset links must not sit in a log file
+```
+
+- Serve over HTTPS only (redirect HTTP), and keep `.env` and `storage/` out of the web root (the web
+  root is `public/`).
+- Keep `OTP_DRIVER=log` only until an SMS provider is added; with it, sign-in by code is off in production.
+- Give each committee member their own account with only the role they need; the Admin role can do
+  everything, so keep it to the Secretary.
+- Daily database backups kept off the server, and a test restore before the AGM.
+
 ## Not built yet
 
-These are later milestones in [PLAN.md](PLAN.md) and have no routes yet: catering orders and roster,
-nursery counter sales and stock, meetings, polls and web push, data import and deployment. Also left for
-later:
+These are later milestones in [PLAN.md](PLAN.md): meetings and minutes, web push, data import and
+deployment. Also left for later:
 
 - one-time codes by SMS (only the log driver exists until the club has a DLT-registered sender);
 - the committee's second sign-in step shown in the prototype;

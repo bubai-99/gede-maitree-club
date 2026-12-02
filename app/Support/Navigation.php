@@ -36,6 +36,7 @@ final class Navigation
         ['group' => 'Club', 'items' => [
             ['route' => 'member.events.index', 'icon' => 'calendar-days', 'label' => 'Events & passes'],
             ['route' => 'member.notices.index', 'icon' => 'megaphone', 'label' => 'Notices'],
+            ['route' => 'member.polls.index', 'icon' => 'vote', 'label' => 'Voting'],
         ]],
         ['group' => 'Account', 'items' => [
             ['route' => 'member.profile', 'icon' => 'users', 'label' => 'Family & profile'],
@@ -85,6 +86,7 @@ final class Navigation
             ['route' => 'admin.scan', 'icon' => 'scan-line', 'label' => 'Gate scanner', 'ability' => 'passes.scan'],
             ['route' => 'admin.panjika.index', 'icon' => 'moon-star', 'label' => 'Panjika', 'ability' => 'website.view'],
             ['route' => 'admin.notices.index', 'icon' => 'megaphone', 'label' => 'Notices & meetings', 'ability' => 'website.view'],
+            ['route' => 'admin.polls.index', 'icon' => 'vote', 'label' => 'AGM voting', 'ability' => 'console.view'],
             ['route' => 'admin.news.index', 'icon' => 'newspaper', 'label' => 'News', 'ability' => 'website.view', 'also' => 'admin.news-categories.*'],
             ['route' => 'admin.reviews.index', 'icon' => 'star', 'label' => 'Reviews', 'ability' => 'website.view'],
             ['route' => 'admin.website', 'icon' => 'globe', 'label' => 'Website', 'ability' => 'website.view', 'also' => 'admin.pages.*'],

@@ -9,6 +9,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Event;
 use App\Models\Family;
 use App\Models\Notice;
+use App\Models\Poll;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -33,6 +34,7 @@ class HomeController extends Controller
             'pending' => $family->payments()->where('status', PaymentStatus::AwaitingConfirmation->value)->first(),
             'people' => $family->members()->get(),
             'notices' => Notice::query()->forMembers()->limit(3)->get(),
+            'openPolls' => Poll::query()->open()->whereDoesntHave('ballots', fn ($q) => $q->where('family_id', $family->id))->orderBy('closes_at')->limit(3)->get(),
         ]);
     }
 

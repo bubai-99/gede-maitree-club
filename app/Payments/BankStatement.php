@@ -30,6 +30,8 @@ final class BankStatement
 
     public const REASON_AMOUNT = 'The UTR matches, but the amount is different.';
 
+    public const REASON_OTHER_BOOK = 'This UTR is already counted in another book (chanda, catering or nursery). Check it by hand.';
+
     /**
      * @param  list<string>  $header
      * @param  list<list<string>>  $rows
@@ -171,6 +173,14 @@ final class BankStatement
 
                 if ($payment->amount !== $line['amount']) {
                     $reason = self::REASON_AMOUNT;
+
+                    continue;
+                }
+
+                // The same credit is already a chanda, catering or nursery receipt: never
+                // confirm it a second time as dues without a person looking at it.
+                if (UtrRegistry::usedIn($utr, includePayments: false) !== null) {
+                    $reason = self::REASON_OTHER_BOOK;
 
                     continue;
                 }

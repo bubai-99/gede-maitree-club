@@ -9,6 +9,7 @@
         ['member.receipts.index', 'receipt-text', __('Receipts'), 'text-ink'],
         ['member.events.index', 'calendar-days', __('Events'), 'text-turmeric'],
         ['member.notices.index', 'megaphone', __('Notices'), 'text-ink'],
+        ['member.polls.index', 'vote', __('Voting'), 'text-sindoor'],
         ['member.pay', 'indian-rupee', __('Pay dues'), 'text-tulsi'],
         ['member.profile', 'users', __('Family & profile'), 'text-ink'],
     ];
@@ -24,6 +25,18 @@
 
     <div class="grid gap-4 lg:gap-6 lg:grid-cols-3 items-start">
         <div class="lg:col-span-2 space-y-4 lg:space-y-6 min-w-0">
+            {{-- A vote waiting for this family --}}
+            @foreach ($openPolls as $poll)
+                <a href="{{ route('member.polls.show', $poll) }}" class="flex items-center gap-3 rounded-lg border-2 border-sindoor bg-card p-4 hover:bg-paper-2">
+                    <span class="w-11 h-11 rounded-full bg-sindoor text-white grid place-items-center shrink-0"><x-icon name="vote" class="w-5 h-5" /></span>
+                    <span class="min-w-0 flex-1">
+                        <span class="block text-[12.5px] font-semibold text-sindoor">{{ __('Your family’s vote is waiting') }}@if ($poll->closes_at) · {{ __('closes :date', ['date' => local_date($poll->closes_at, 'j M, g:i a')]) }}@endif</span>
+                        <span class="block font-semibold leading-snug">{{ $poll->tr('question') }}</span>
+                    </span>
+                    <x-icon name="chevron-right" class="w-4 h-4 text-ink-3 shrink-0" />
+                </a>
+            @endforeach
+
             {{-- Dues card --}}
             @if ($pending)
                 <div class="rounded-lg border-2 border-marigold bg-marigold-wash/60 p-5">

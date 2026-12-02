@@ -6,8 +6,12 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-#[Fillable(['poll_id', 'member_id', 'choice'])]
-class PollVote extends Model
+/**
+ * A family has voted in a poll. Deliberately holds no choice: that is only counted in
+ * PollTally, so the ballot stays secret.
+ */
+#[Fillable(['poll_id', 'family_id', 'user_id'])]
+class PollBallot extends Model
 {
     /**
      * @return BelongsTo<Poll, $this>
@@ -18,10 +22,10 @@ class PollVote extends Model
     }
 
     /**
-     * @return BelongsTo<Member, $this>
+     * @return BelongsTo<Family, $this>
      */
-    public function member(): BelongsTo
+    public function family(): BelongsTo
     {
-        return $this->belongsTo(Member::class);
+        return $this->belongsTo(Family::class);
     }
 }

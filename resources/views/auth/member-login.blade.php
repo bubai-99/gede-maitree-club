@@ -3,12 +3,15 @@
         <h1 class="font-display text-[2.3rem] leading-tight">{{ __('Sign in') }}</h1>
         <p class="mt-2 text-[15px] text-ink-2">{{ __('Members of Gede Maitree Club, Gede Uttarpara.') }}</p>
 
+        @php($byCode = \App\Support\Otp\OneTimeCodes::available())
+        @if ($byCode)
         <div class="mt-8 grid grid-cols-2 p-1 rounded-[7px] bg-paper-2" role="tablist" aria-label="{{ __('How to sign in') }}">
             <button type="button" role="tab" id="tab-password" aria-controls="panel-password" :aria-selected="(tab === 'password').toString()" @click="tab = 'password'"
                 class="h-10 rounded-[5px] text-[15px] font-semibold text-ink-2 aria-selected:bg-white aria-selected:text-ink aria-selected:shadow-[0_1px_2px_rgba(0,0,0,.12)]">{{ __('Password') }}</button>
             <button type="button" role="tab" id="tab-code" aria-controls="panel-code" :aria-selected="(tab === 'code').toString()" @click="tab = 'code'"
                 class="h-10 rounded-[5px] text-[15px] font-semibold text-ink-2 aria-selected:bg-white aria-selected:text-ink aria-selected:shadow-[0_1px_2px_rgba(0,0,0,.12)]">{{ __('One-time code') }}</button>
         </div>
+        @endif
 
         <form method="POST" action="{{ route('member.login.store') }}" class="mt-6 space-y-5" id="panel-password" role="tabpanel" aria-labelledby="tab-password" x-show="tab === 'password'">
             @csrf
@@ -21,6 +24,7 @@
             <button type="submit" class="btn btn-primary w-full h-12 text-base">{{ __('Sign in') }}</button>
         </form>
 
+        @if ($byCode)
         <form method="POST" action="{{ route('member.otp.send') }}" class="mt-6 space-y-5" id="panel-code" role="tabpanel" aria-labelledby="tab-code" x-show="tab === 'code'" x-cloak>
             @csrf
             <div>
@@ -34,6 +38,7 @@
             <p class="text-[15px] text-ink-2">{{ __('We’ll text a 6-digit code to this number. No password needed.') }}</p>
             <button type="submit" class="btn btn-primary w-full h-12 text-base">{{ __('Send code') }}</button>
         </form>
+        @endif
 
         <div class="mt-8 pt-6 border-t-2 border-dotted border-sindoor/60 space-y-2 text-[15px]">
             @if (Route::has('join'))

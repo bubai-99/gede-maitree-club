@@ -4,6 +4,7 @@ namespace App\Http\Requests\Admin;
 
 use App\Enums\ChandaMode;
 use App\Models\Event;
+use App\Rules\UtrNotUsed;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -33,7 +34,7 @@ class SponsorRequest extends FormRequest
             'deliverable_bn' => ['nullable', 'string', 'max:150'],
             'received' => ['sometimes', 'boolean'],
             'mode' => ['nullable', Rule::enum(ChandaMode::class)],
-            'upi_ref' => ['nullable', 'string', 'regex:/^[A-Za-z0-9]{6,40}$/'],
+            'upi_ref' => ['nullable', 'string', 'regex:/^[A-Za-z0-9]{6,40}$/', new UtrNotUsed],
         ];
     }
 

@@ -25,6 +25,7 @@ class DatabaseSeeder extends Seeder
             SampleNewsSeeder::class,
             SampleReviewsSeeder::class,
             SamplePlantDetailsSeeder::class,
+            SamplePollsSeeder::class,
         ]);
     }
 }

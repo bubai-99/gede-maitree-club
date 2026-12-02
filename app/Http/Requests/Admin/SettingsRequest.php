@@ -3,7 +3,9 @@
 namespace App\Http\Requests\Admin;
 
 use App\Models\SiteSetting;
+use App\Models\User;
 use App\Support\SiteMenu;
+use App\Support\SiteSettings;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -54,6 +56,11 @@ class SettingsRequest extends FormRequest
         return ['contact' => ['required', 'array'], ...$rules];
     }
 
+    public static function mayChangeUpi(mixed $user): bool
+    {
+        return $user instanceof User && $user->can('fees.manage');
+    }
+
     /**
      * Settings rows to save: contact, menu and seo.
      *
@@ -69,6 +76,12 @@ class SettingsRequest extends FormRequest
         ]);
         unset($contact['facebook'], $contact['instagram'], $contact['youtube']);
         $contact['social'] = $social;
+
+        // The UPI ID is where members' dues and chanda go: only someone who manages fees may
+        // change it. For a website editor the saved one stays, whatever the form sent.
+        if (! self::mayChangeUpi($this->user())) {
+            $contact['upi'] = app(SiteSettings::class)->club()['upi'] ?? null;
+        }
         if (isset($contact['member_discount_percent'])) {
             $contact['member_discount_percent'] = (int) $contact['member_discount_percent'];
         }

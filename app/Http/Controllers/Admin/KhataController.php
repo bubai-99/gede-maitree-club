@@ -136,6 +136,10 @@ class KhataController extends Controller
         $user = $request->user();
         assert($user instanceof User);
 
+        if ($entry->isReceiptLine()) {
+            return back()->with('error', __('This line belongs to a receipt. Cancel the receipt instead, so the receipt and the khata agree.'));
+        }
+
         try {
             $khata->reverse($entry, $user, $request->string('note')->toString());
         } catch (PaymentException $e) {

@@ -131,6 +131,13 @@ Route::prefix('app')->name('member.')->middleware(['auth', 'member'])->group(fun
         Route::get('/notices/{notice}', 'notice')->name('notices.show');
     });
 
+    // AGM voting: one secret vote per family (App\Polls\BallotBox).
+    Route::controller(Member\PollController::class)->prefix('voting')->name('polls.')->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::get('/{poll}', 'show')->name('show');
+        Route::post('/{poll}', 'vote')->middleware('throttle:10,1')->name('vote');
+    });
+
     // ID card photos of the family (private: served only to the family and the committee)
     Route::controller(Member\MemberPhotoController::class)->prefix('members/{member}/photo')->name('photos.')->group(function () {
         Route::post('/', 'store')->middleware('throttle:20,1')->name('store');
@@ -153,6 +160,16 @@ Route::prefix('app')->name('member.')->middleware(['auth', 'member'])->group(fun
 Route::prefix('admin')->name('admin.')->middleware(['auth', 'committee'])->group(function () {
     Route::get('/', Admin\DashboardController::class)->name('dashboard');
     Route::post('/logout', [CommitteeLoginController::class, 'destroy'])->name('logout');
+
+    // AGM voting (everyone on the committee sees; polls.manage opens and closes)
+    Route::controller(Admin\PollController::class)->prefix('voting')->name('polls.')->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::get('/new', 'create')->name('create');
+        Route::post('/', 'store')->name('store');
+        Route::get('/{poll}', 'show')->name('show');
+        Route::post('/{poll}/close', 'close')->name('close');
+        Route::delete('/{poll}', 'destroy')->name('destroy');
+    });
 
     // Website CMS (policies: everyone on the committee may look; Admin and Website editor may edit)
     Route::get('/website', Admin\WebsiteController::class)->name('website');

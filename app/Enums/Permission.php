@@ -27,6 +27,7 @@ final class Permission
         'passes.scan',
         'catering.manage',
         'nursery.manage',
+        'polls.manage',
         'member.app',
     ];
 
