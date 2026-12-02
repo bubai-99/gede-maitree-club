@@ -8,6 +8,7 @@ use App\Enums\RegistrationStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Event;
 use App\Models\Family;
+use App\Models\Meeting;
 use App\Models\Notice;
 use App\Models\Poll;
 use App\Models\User;
@@ -34,6 +35,7 @@ class HomeController extends Controller
             'pending' => $family->payments()->where('status', PaymentStatus::AwaitingConfirmation->value)->first(),
             'people' => $family->members()->get(),
             'notices' => Notice::query()->forMembers()->limit(3)->get(),
+            'nextMeeting' => Meeting::query()->forMembers()->whereNull('cancelled_at')->where('starts_at', '>', now())->where('starts_at', '<=', now()->addDays(30))->orderBy('starts_at')->first(),
             'openPolls' => Poll::query()->open()->whereDoesntHave('ballots', fn ($q) => $q->where('family_id', $family->id))->orderBy('closes_at')->limit(3)->get(),
         ]);
     }

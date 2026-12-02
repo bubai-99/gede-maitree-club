@@ -489,6 +489,31 @@ Code: `App\Polls\BallotBox`, `App\Http\Controllers\Admin\PollController`,
 After pulling this change on an existing database run `php artisan migrate` and
 `php artisan db:seed --class=RoleSeeder` (adds the `polls.manage` permission).
 
+## Meetings and minutes (console → Meetings & minutes, member app → Meetings & minutes)
+
+- **Schedule** (`/admin/meetings/new`, permission `meetings.manage`: the Secretary/Admin): committee meeting
+  or AGM, title, date and time, place and agenda in English and Bengali (Markdown: lists, **bold**). A
+  committee meeting can be ticked *Open to members*; the AGM always is. From an upcoming meeting, *Add a
+  poll* opens AGM voting with the meeting chosen (polls show on the meeting page, for the committee and
+  members).
+- **Minutes** (once the meeting has started): committee members present (ticks), the members' head count,
+  minutes and decisions (one per line, shown numbered at the top) in both languages. Saved minutes are a
+  draft that only the committee sees.
+- **Publish:** the minutes become the record and are **locked**. To correct them, *Reopen the minutes* with
+  a reason: the published text and the reason go to the audit log. A meeting that has minutes cannot be
+  cancelled; an upcoming one can, with a reason members see.
+- **Members** see upcoming meetings open to them with the agenda (the next one within 30 days is on their
+  home screen), and past ones only once the minutes are published, with the decisions first. Committee-only
+  meetings never appear in the member app.
+- Everyone on the committee can read every meeting and its minutes (drafts included); only
+  `meetings.manage` writes.
+
+Code: `App\Meetings\MinuteBook`, `App\Http\Controllers\Admin\MeetingController`,
+`App\Http\Controllers\Member\MeetingController`. Sample data (`SampleMeetingsSeeder`): the AGM in 12 days
+(with the open sample poll), a committee meeting with published minutes and one with draft minutes. After
+pulling this change run `php artisan migrate` and `php artisan db:seed --class=RoleSeeder` (adds
+`meetings.manage`).
+
 ## Security
 
 What protects the site, beyond Laravel's defaults (CSRF tokens, hashed passwords, escaped output):
@@ -539,8 +564,7 @@ MAIL_MAILER=smtp           # not log: password-reset links must not sit in a log
 
 ## Not built yet
 
-These are later milestones in [PLAN.md](PLAN.md): meetings and minutes, web push, data import and
-deployment. Also left for later:
+These are later milestones in [PLAN.md](PLAN.md): web push, data import and deployment. Also left for later:
 
 - one-time codes by SMS (only the log driver exists until the club has a DLT-registered sender);
 - the committee's second sign-in step shown in the prototype;

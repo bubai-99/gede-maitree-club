@@ -131,6 +131,10 @@ Route::prefix('app')->name('member.')->middleware(['auth', 'member'])->group(fun
         Route::get('/notices/{notice}', 'notice')->name('notices.show');
     });
 
+    // Meetings open to members: agenda, then published minutes.
+    Route::get('/meetings', [Member\MeetingController::class, 'index'])->name('meetings.index');
+    Route::get('/meetings/{meeting}', [Member\MeetingController::class, 'show'])->name('meetings.show');
+
     // AGM voting: one secret vote per family (App\Polls\BallotBox).
     Route::controller(Member\PollController::class)->prefix('voting')->name('polls.')->group(function () {
         Route::get('/', 'index')->name('index');
@@ -160,6 +164,21 @@ Route::prefix('app')->name('member.')->middleware(['auth', 'member'])->group(fun
 Route::prefix('admin')->name('admin.')->middleware(['auth', 'committee'])->group(function () {
     Route::get('/', Admin\DashboardController::class)->name('dashboard');
     Route::post('/logout', [CommitteeLoginController::class, 'destroy'])->name('logout');
+
+    // Meetings and minutes (everyone on the committee reads; meetings.manage writes)
+    Route::controller(Admin\MeetingController::class)->prefix('meetings')->name('meetings.')->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::get('/new', 'create')->name('create');
+        Route::post('/', 'store')->name('store');
+        Route::get('/{meeting}', 'show')->name('show');
+        Route::get('/{meeting}/edit', 'edit')->name('edit');
+        Route::put('/{meeting}', 'update')->name('update');
+        Route::get('/{meeting}/minutes', 'minutes')->name('minutes');
+        Route::put('/{meeting}/minutes', 'saveMinutes')->name('minutes.save');
+        Route::post('/{meeting}/publish', 'publish')->name('publish');
+        Route::post('/{meeting}/reopen', 'reopen')->name('reopen');
+        Route::post('/{meeting}/cancel', 'cancel')->name('cancel');
+    });
 
     // AGM voting (everyone on the committee sees; polls.manage opens and closes)
     Route::controller(Admin\PollController::class)->prefix('voting')->name('polls.')->group(function () {

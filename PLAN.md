@@ -62,7 +62,7 @@ Each milestone ends with: tests green, Pint clean, Larastan clean,
 | M7 | Fees & khata ✅ | Cash entry, online payments with Razorpay Standard Checkout (UPI to the club with a UTR as fallback), UPI confirm and bank statement matching, receipts with numbering, three books, reports |
 | M8 | Events, chanda, passes, scanner ✅ | Registrations and family passes with QR, chanda book (CH-26-0001 series), sponsors, cash handover, budget vs spent, offline gate scanner |
 | M9 | Catering & nursery | Enquiry → quote → advance → bill; roster; counter sale and stock |
-| M10 | Meetings, polls, push | Notices to members, AGM polls, web push. **AGM voting done** (secret ballot, one vote per active family; README → *AGM voting*); meetings/minutes and web push still to do |
+| M10 | Meetings, polls, push | Notices to members, AGM polls, web push. **AGM voting done** (secret ballot, one vote per active family; README → *AGM voting*); **meetings and minutes done** (README → *Meetings and minutes*); web push still to do |
 | M11 | Launch | Data import, backups, deploy to a VPS, HTTPS |
 
 ## Data model (first cut)
@@ -107,7 +107,9 @@ stock_moves       id, plant_id, qty, kind (in|sale|loss|adjust), ref
 nursery_sales     id, buyer_name, member_id, total, mode, receipt_no
 nursery_sale_items id, sale_id, plant_id, qty, rate
 notices           id, slug, title(_bn), body(_bn), audience (public|members), pinned, published_at
-meetings          id, kind (committee|agm), held_on, minutes, attendees
+meetings          id, kind (committee|agm), title(_bn), held_on, starts_at, place(_bn), agenda(_bn), open_to_members,
+                  minutes(_bn), decisions(_bn) (json lists), attendees (committee user ids), members_present,
+                  minutes_published_at/by, cancelled_at, cancel_reason, created_by
 polls             id, meeting_id?, question(_bn), details(_bn), options (json: key, label, label_bn), opens_at,
                   closes_at, closed_at, created_by, closed_by
 poll_ballots      id, poll_id, family_id, user_id   (who voted; unique poll+family; NO choice)

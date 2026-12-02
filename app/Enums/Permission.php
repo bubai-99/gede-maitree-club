@@ -28,6 +28,7 @@ final class Permission
         'catering.manage',
         'nursery.manage',
         'polls.manage',
+        'meetings.manage',
         'member.app',
     ];
 

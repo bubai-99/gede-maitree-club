@@ -10,6 +10,7 @@
         ['member.events.index', 'calendar-days', __('Events'), 'text-turmeric'],
         ['member.notices.index', 'megaphone', __('Notices'), 'text-ink'],
         ['member.polls.index', 'vote', __('Voting'), 'text-sindoor'],
+        ['member.meetings.index', 'users', __('Meetings & minutes'), 'text-ink'],
         ['member.pay', 'indian-rupee', __('Pay dues'), 'text-tulsi'],
         ['member.profile', 'users', __('Family & profile'), 'text-ink'],
     ];
@@ -36,6 +37,18 @@
                     <x-icon name="chevron-right" class="w-4 h-4 text-ink-3 shrink-0" />
                 </a>
             @endforeach
+
+            @if ($nextMeeting)
+                <a href="{{ route('member.meetings.show', $nextMeeting) }}" class="flex items-center gap-3 rounded-lg border border-rule bg-card p-4 hover:bg-paper-2">
+                    <span class="w-11 h-11 rounded-full bg-paper-2 grid place-items-center shrink-0"><x-icon name="users" class="w-5 h-5 text-ink" /></span>
+                    <span class="min-w-0 flex-1">
+                        <span class="block text-[12.5px] font-semibold text-sindoor">{{ $nextMeeting->kind->label() }} · {{ local_date($nextMeeting->starts_at, 'D j M, g:i a') }}</span>
+                        <span class="block font-semibold leading-snug">{{ $nextMeeting->tr('title') }}</span>
+                        <span class="block text-[13px] text-ink-2">{{ __('See the agenda') }}</span>
+                    </span>
+                    <x-icon name="chevron-right" class="w-4 h-4 text-ink-3 shrink-0" />
+                </a>
+            @endif
 
             {{-- Dues card --}}
             @if ($pending)

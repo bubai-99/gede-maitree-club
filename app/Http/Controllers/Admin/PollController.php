@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Meeting;
 use App\Models\Poll;
 use App\Models\User;
 use App\Polls\BallotBox;
@@ -10,6 +11,7 @@ use App\Polls\VoteException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 /**
@@ -34,7 +36,11 @@ class PollController extends Controller
     {
         Gate::authorize('polls.manage');
 
-        return view('admin.polls.create');
+        return view('admin.polls.create', [
+            // Meetings a poll can belong to: not cancelled, from the last month onwards.
+            'meetings' => Meeting::query()->whereNull('cancelled_at')->where('starts_at', '>=', now()->subMonth())->orderBy('starts_at')->get(),
+            'meetingId' => request()->integer('meeting') ?: null,
+        ]);
     }
 
     public function store(Request $request): RedirectResponse
@@ -51,6 +57,7 @@ class PollController extends Controller
             'options.*.label_bn' => ['nullable', 'string', 'max:80'],
             'opens_at' => ['nullable', 'date'],
             'closes_at' => ['required', 'date', 'after:now', 'after:opens_at'],
+            'meeting_id' => ['nullable', 'integer', Rule::exists('meetings', 'id')->whereNull('cancelled_at')],
         ], [
             'closes_at.after' => __('Voting must close after it opens, and in the future.'),
         ]);
@@ -69,6 +76,7 @@ class PollController extends Controller
                     'details_bn' => $data['details_bn'] ?? null,
                     'opens_at' => $data['opens_at'] ?? null,
                     'closes_at' => $data['closes_at'],
+                    'meeting_id' => $data['meeting_id'] ?? null,
                 ],
                 array_map(fn (array $o): array => ['label' => (string) ($o['label'] ?? ''), 'label_bn' => $o['label_bn'] ?? null], $data['options']),
                 $this->user($request),

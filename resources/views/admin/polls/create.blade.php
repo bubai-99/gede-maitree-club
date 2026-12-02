@@ -34,6 +34,19 @@
             <x-field-error name="options" />
         </fieldset>
 
+        @if ($meetings->isNotEmpty())
+            <div>
+                <label for="f-meeting" class="label">{{ __('For meeting (optional)') }}</label>
+                <select id="f-meeting" name="meeting_id" class="field max-w-md">
+                    <option value="">{{ __('Not for a meeting') }}</option>
+                    @foreach ($meetings as $option)
+                        <option value="{{ $option->id }}" @selected((int) old('meeting_id', $meetingId) === $option->id)>{{ $option->kind->label() }} · {{ local_date($option->starts_at, 'j M Y') }} · {{ $option->tr('title') }}</option>
+                    @endforeach
+                </select>
+                <x-field-error name="meeting_id" />
+            </div>
+        @endif
+
         <div class="grid sm:grid-cols-2 gap-4">
             <x-field name="opens_at" type="datetime-local" :label="__('Voting opens')" :hint="__('Leave empty to open now.')" />
             <x-field name="closes_at" type="datetime-local" :label="__('Voting closes')" :value="now()->addDays(7)->setTime(20, 0)->format('Y-m-d\TH:i')" required />
