@@ -41,6 +41,8 @@ class TranslationsTest extends TestCase
             "/self::\\w+\\s*=>\\s*'((?:[^'\\\\]|\\\\.)*)'/",
             // Payment, registration, gate, chanda, catering and nursery messages shown to people (translated where they are displayed)
             "/(?:Payment|Registration|Gate|Chanda|Catering|Nursery|Vote|Meeting)Exception\\(\\s*'((?:[^'\\\\]|\\\\.)*)'/",
+            // Data import row messages: $this->say('English')
+            "/->say\\(\\s*'((?:[^'\\\\]|\\\\.)*)'/",
             // Not enough money in a book (Khata::ensureFunds)
             "/'(Only :amount [^']*)'/",
             // Notes on payments and reasons in the bank statement check: const NOTE_X / REASON_X = 'English'

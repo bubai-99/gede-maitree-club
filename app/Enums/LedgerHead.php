@@ -39,6 +39,10 @@ enum LedgerHead: string
     // Cash moved between the cash box and the bank
     case CashTransfer = 'cash_transfer';
 
+    // What a book held on the day the app started (Data import → Opening balances). It counts in
+    // cash in hand and bank, but it is not income: reports and monthly totals leave it out.
+    case OpeningBalance = 'opening_balance';
+
     public function englishLabel(): string
     {
         return match ($this) {
@@ -64,6 +68,7 @@ enum LedgerHead: string
             self::Refunds => 'Refunds',
             self::OtherExpense => 'Other expense',
             self::CashTransfer => 'Cash and bank transfer',
+            self::OpeningBalance => 'Opening balance',
         };
     }
 
@@ -71,7 +76,7 @@ enum LedgerHead: string
     {
         return match ($this) {
             self::Subscription, self::AdmissionFee, self::Donation, self::PujaChanda, self::Sponsorship,
-            self::CateringIncome, self::NurserySales, self::Interest, self::OtherIncome => LedgerType::Income,
+            self::CateringIncome, self::NurserySales, self::Interest, self::OtherIncome, self::OpeningBalance => LedgerType::Income,
             self::CashTransfer => LedgerType::Deposit,
             default => LedgerType::Expense,
         };
@@ -88,6 +93,7 @@ enum LedgerHead: string
             return [self::CashTransfer];
         }
 
-        return array_values(array_filter(self::cases(), fn (self $head): bool => $head->type() === $type));
+        // The opening balance is written only by Data import, never picked by hand.
+        return array_values(array_filter(self::cases(), fn (self $head): bool => $head->type() === $type && $head !== self::OpeningBalance));
     }
 }

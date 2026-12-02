@@ -63,7 +63,7 @@ Each milestone ends with: tests green, Pint clean, Larastan clean,
 | M8 | Events, chanda, passes, scanner ✅ | Registrations and family passes with QR, chanda book (CH-26-0001 series), sponsors, cash handover, budget vs spent, offline gate scanner |
 | M9 | Catering & nursery | Enquiry → quote → advance → bill; roster; counter sale and stock |
 | M10 | Meetings, polls, push | Notices to members, AGM polls, web push. **AGM voting done** (secret ballot, one vote per active family; README → *AGM voting*); **meetings and minutes done** (README → *Meetings and minutes*); **web push done** (README → *Web push notifications*) ✅ |
-| M11 | Launch | Data import, backups, deploy to a VPS, HTTPS |
+| M11 | Launch | Data import, backups, deploy to a VPS, HTTPS. **Data import done** (families, members, old dues, opening balances; README → *Data import*); backups and deployment still to do |
 
 ## Data model (first cut)
 

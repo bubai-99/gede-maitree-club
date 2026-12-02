@@ -30,6 +30,7 @@ final class Permission
         'polls.manage',
         'meetings.manage',
         'notifications.send',
+        'data.import',
         'member.app',
     ];
 

@@ -5,6 +5,7 @@ use App\Http\Controllers\Auth\CommitteeLoginController;
 use App\Http\Controllers\Auth\MemberLoginController;
 use App\Http\Controllers\Auth\NewPasswordController;
 use App\Http\Controllers\Auth\OtpLoginController;
+use App\Http\Controllers\Auth\PasswordController;
 use App\Http\Controllers\Auth\PasswordResetLinkController;
 use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\Member;
@@ -100,6 +101,9 @@ Route::middleware('guest')->group(function () {
 // An ID card photo: the family in the member app, or the committee members who manage members (checked in the controller).
 Route::get('/app/members/{member}/photo', [Member\MemberPhotoController::class, 'show'])->middleware('auth')->name('member.photos.show');
 
+// Change password (member app and console).
+Route::put('/account/password', [PasswordController::class, 'update'])->middleware(['auth', 'throttle:6,1'])->name('password.change');
+
 // Web push: a signed-in browser turns notifications on or off (member app and console).
 Route::middleware(['auth', 'throttle:20,1'])->controller(PushSubscriptionController::class)->group(function () {
     Route::post('/push/subscription', 'store')->name('push.subscribe');
@@ -171,6 +175,17 @@ Route::prefix('app')->name('member.')->middleware(['auth', 'member'])->group(fun
 Route::prefix('admin')->name('admin.')->middleware(['auth', 'committee'])->group(function () {
     Route::get('/', Admin\DashboardController::class)->name('dashboard');
     Route::post('/logout', [CommitteeLoginController::class, 'destroy'])->name('logout');
+
+    // Data import: existing registers from spreadsheets, and opening balances (data.import)
+    Route::controller(Admin\DataImportController::class)->prefix('import')->name('import.')->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::get('/template/{kind}.csv', 'template')->name('template');
+        Route::post('/', 'upload')->middleware('throttle:20,1')->name('upload');
+        Route::get('/accounts', 'accounts')->name('accounts');
+        Route::post('/opening', 'opening')->name('opening');
+        Route::get('/{token}', 'preview')->name('preview');
+        Route::post('/{token}', 'confirm')->name('confirm');
+    });
 
     // A notification to all members' phones (notifications.send)
     Route::get('/notify', [Admin\NotifyController::class, 'create'])->name('notify.create');

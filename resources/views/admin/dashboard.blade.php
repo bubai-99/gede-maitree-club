@@ -154,6 +154,7 @@
                 @endif
             </ul>
             <x-push-toggle class="mt-4">{{ __('UPI payments waiting for you, new enquiries for your role, and club news.') }}</x-push-toggle>
+            <x-change-password class="mt-4" />
         </div>
 
         @if ($latest->isNotEmpty())

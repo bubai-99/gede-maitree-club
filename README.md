@@ -514,6 +514,40 @@ Code: `App\Meetings\MinuteBook`, `App\Http\Controllers\Admin\MeetingController`,
 pulling this change run `php artisan migrate` and `php artisan db:seed --class=RoleSeeder` (adds
 `meetings.manage`).
 
+## Data import (console → Data import, permission `data.import`: the Secretary)
+
+How the club's existing registers get into the app, before going live:
+
+1. **Families** (one row per family): `family_no`, `head_name` (required), `head_name_bn`, `phone`, `email`,
+   `address`, `area`, `area_bn`, `status` (active / lapsed / left / pending; blank = active), `joined_on`.
+   The head is added as the family's first member (`MC-0104-1`). Optionally **member sign-in accounts** are
+   made for heads with a mobile number and no account: their temporary passwords are shown **once**, as
+   printable slips, and never stored readable (encrypted in the session until shown).
+2. **Family members** (one row per person): `family_no`, `name` (required), `name_bn`, `relation`,
+   `relation_bn`, `dob`, `phone`, `blood_group` (B+, "b +ve", "B positive" all work), `is_head`, `member_no`
+   (blank = the next number of the family).
+3. **Unpaid months** (old dues): `family_no`, `month` (2026-04, Apr 2026, 04/2026), `amount` (whole rupees).
+   Months already in the app (due, paid or waived) are left as they are; future months are refused.
+4. **Opening balances:** each book's cash in hand and bank on the start date, written as khata lines with the
+   head *Opening balance*. They count in cash and bank (so real khoroch can be written: see *No negative cash*)
+   but are not income: the AGM report and monthly totals leave them out. Set once per book; to correct,
+   reverse the line in the khata and set it again.
+
+Each file: download the template (CSV with the column names), fill it in Excel or Google Sheets, save as CSV
+(UTF-8), upload. Column names are matched loosely ("Family No.", "Mobile" and so on), dates are day first
+(01/04/2019 or 2019-04-01). **Every row is checked and shown first** (new / update / unchanged / error with the
+reason); nothing is saved until *Import*. Rows with errors are skipped. Importing the same file again changes
+nothing, and a blank cell never wipes what the app already has. Uploads stay on the private disk for the
+uploader only and are deleted on import, or after a day if never confirmed (`php artisan imports:clean`,
+scheduled). Every import is in the audit log.
+
+Members and the committee can **change their password** (member app: *Family & profile*; console: *Today*);
+other devices signed in to the account are then signed out.
+
+Code: `App\Import\DataImporter`, `CsvSheet`, `ImportKind`, `OpeningBalances`,
+`App\Http\Controllers\Admin\DataImportController`. After pulling, run `php artisan db:seed --class=RoleSeeder`
+(adds `data.import`).
+
 ## Web push notifications
 
 Phones and computers get notifications from the member app and the console, even when the app is closed
@@ -602,7 +636,8 @@ VAPID_SUBJECT=mailto:<club email>
 
 ## Not built yet
 
-These are later milestones in [PLAN.md](PLAN.md): data import and deployment. Also left for later:
+These are later milestones in [PLAN.md](PLAN.md): deployment (and, in the console, adding or editing a single
+family by hand: today families come from Data import and the sample data). Also left for later:
 
 - one-time codes by SMS (only the log driver exists until the club has a DLT-registered sender);
 - the committee's second sign-in step shown in the prototype;

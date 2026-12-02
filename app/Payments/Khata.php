@@ -176,6 +176,7 @@ class Khata
             ->when($book, fn ($q) => $q->where('book_id', $book?->id))
             ->whereBetween('entry_date', [$from->toDateString(), $to->toDateString()])
             ->whereIn('type', [LedgerType::Income->value, LedgerType::Expense->value])
+            ->where('head', '!=', LedgerHead::OpeningBalance->value) // not this month's joma
             ->groupBy('type')
             ->selectRaw('type, SUM('.LedgerEntry::SIGNED_AMOUNT.') AS total')
             ->toBase()

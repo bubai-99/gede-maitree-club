@@ -6,6 +6,7 @@ use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
+use Illuminate\Support\Facades\Storage;
 use Minishlink\WebPush\VAPID;
 
 Artisan::command('inspire', function () {
@@ -50,6 +51,19 @@ Artisan::command('push:keys', function (): int {
     return 0;
 })->purpose('Make the VAPID key pair for web push notifications');
 
+Artisan::command('imports:clean', function (): int {
+    // Uploaded spreadsheets and bank statements hold names, phones and money: one never
+    // confirmed is deleted after a day.
+    $disk = Storage::disk('local');
+    $old = collect($disk->files('imports'))->filter(fn (string $path): bool => $disk->lastModified($path) < now()->subDay()->getTimestamp());
+    $disk->delete($old->all());
+
+    $this->info("{$old->count()} old uploads deleted.");
+
+    return 0;
+})->purpose('Delete uploaded import files that were never confirmed (older than a day)');
+
 // Run by `php artisan schedule:run` every minute (cron) on the server.
 Schedule::command('dues:generate')->monthlyOn(1, '06:00')->withoutOverlapping();
 Schedule::command('payments:expire')->everyFiveMinutes()->withoutOverlapping();
+Schedule::command('imports:clean')->dailyAt('03:00');

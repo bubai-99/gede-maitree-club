@@ -22,6 +22,7 @@
             </div>
 
             <x-push-toggle />
+            <x-change-password />
 
             {{-- Family on this membership --}}
             <section aria-labelledby="people-h">
