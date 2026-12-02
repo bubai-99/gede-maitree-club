@@ -124,8 +124,12 @@ is both can use both.
   50 wrong passwords an hour for one login from anywhere lock it, except on a device that has signed
   in to it before (an encrypted `gmc_known` cookie), so the owner's phone still gets in. Sessions are
   regenerated on sign-in and invalidated on sign-out; every form has a CSRF token.
-- Forgotten passwords: `/forgot-password` emails a reset link. The mail driver is `log` until the
-  club has an email account, so the link is written to `storage/logs/laravel.log`.
+- Forgotten passwords: `/forgot-password` emails a reset link (only for accounts with an email; for others
+  the treasurer gives a new temporary password in Console → Families).
+- **Email:** set `MAIL_*` in the server's `.env` (the club's Gmail with an app password works: `smtp.gmail.com`,
+  port 587). **Console → Email** (Admin) shows which setup is in use, never the password, and sends a test email;
+  on the server `php artisan mail:test you@example.org` does the same. Locally DDEV's Mailpit catches every email
+  (`MAIL_HOST=127.0.0.1`, `MAIL_PORT=1025`; read them at `https://club-dev.ddev.site:8026`).
 - Setting a new password from a reset link signs that account out on every other device.
 - One-time codes: `App\Contracts\OtpSender` with a log-only driver (`OTP_DRIVER=log`) that writes
   the code to the log. Real SMS in India needs a DLT-registered sender and template; add a driver

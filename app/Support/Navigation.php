@@ -100,6 +100,7 @@ final class Navigation
             ['route' => 'admin.reports.index', 'icon' => 'chart-column', 'label' => 'Reports', 'ability' => 'reports.open'],
             ['route' => 'admin.activity', 'icon' => 'history', 'label' => 'Audit log', 'ability' => 'activity.view'],
             ['route' => 'admin.import.index', 'icon' => 'upload', 'label' => 'Data import', 'ability' => 'data.import'],
+            ['route' => 'admin.mail.show', 'icon' => 'mail', 'label' => 'Email', 'ability' => 'roles.manage'],
             ['route' => 'admin.settings.edit', 'icon' => 'settings', 'label' => 'Settings', 'ability' => 'website.view'],
         ]],
     ];

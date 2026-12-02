@@ -203,6 +203,10 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'committee'])->group
         Route::post('/{token}', 'confirm')->name('confirm');
     });
 
+    // Email setup check and a test email (the Admin)
+    Route::get('/email', [Admin\MailCheckController::class, 'show'])->name('mail.show');
+    Route::post('/email', [Admin\MailCheckController::class, 'send'])->middleware('throttle:5,1')->name('mail.send');
+
     // A notification to all members' phones (notifications.send)
     Route::get('/notify', [Admin\NotifyController::class, 'create'])->name('notify.create');
     Route::post('/notify', [Admin\NotifyController::class, 'store'])->middleware('throttle:10,1')->name('notify.store');

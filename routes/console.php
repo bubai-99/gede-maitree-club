@@ -2,6 +2,7 @@
 
 use App\Payments\DueService;
 use App\Payments\PaymentService;
+use App\Support\MailCheck;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Artisan;
@@ -50,6 +51,22 @@ Artisan::command('push:keys', function (): int {
 
     return 0;
 })->purpose('Make the VAPID key pair for web push notifications');
+
+Artisan::command('mail:test {to : Email address to send the test to}', function (): int {
+    $status = MailCheck::status();
+    $this->line("Mailer: {$status['mailer']}".($status['host'] ? " ({$status['host']}:{$status['port']}, {$status['username']})" : '')." · from {$status['from']}");
+
+    $error = MailCheck::send((string) $this->argument('to'));
+    if ($error !== null) {
+        $this->error("Not sent: {$error}");
+
+        return 1;
+    }
+
+    $this->info($status['works_live'] ? 'Sent. Check the inbox and the spam folder.' : 'Written to the log only: set MAIL_MAILER=smtp to send real email.');
+
+    return 0;
+})->purpose('Send a test email to check the email settings');
 
 Artisan::command('imports:clean', function (): int {
     // Uploaded spreadsheets and bank statements hold names, phones and money: one never
