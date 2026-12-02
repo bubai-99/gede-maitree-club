@@ -20,6 +20,12 @@
                 @endif
             </div>
         @endcan
+        {{-- Members can open the link only for meetings open to them. --}}
+        @if ($meeting->open_to_members && $meeting->isUpcoming())
+            <x-whatsapp-share :text="\App\Support\WhatsAppShare::meeting($meeting)" :label="__('Send the meeting notice to WhatsApp')" />
+        @elseif ($meeting->open_to_members && $meeting->minutesPublished())
+            <x-whatsapp-share :text="\App\Support\WhatsAppShare::minutes($meeting)" :label="__('Send the decisions to WhatsApp')" />
+        @endif
     </div>
 
     @if ($meeting->isCancelled())

@@ -15,6 +15,11 @@
             <h1 class="font-display text-[2rem] leading-tight">{{ $poll->tr('question') }}</h1>
             @if ($poll->tr('details'))<p class="mt-2 text-ink-2 whitespace-pre-line">{{ $poll->tr('details') }}</p>@endif
         </div>
+        @if ($poll->isOpen())
+            <x-whatsapp-share :text="\App\Support\WhatsAppShare::poll($poll)" :label="__('Tell the WhatsApp group to vote')" />
+        @elseif ($poll->hasEnded())
+            <x-whatsapp-share :text="\App\Support\WhatsAppShare::poll($poll)" :label="__('Send the result to WhatsApp')" />
+        @endif
         @can('polls.manage')
             <div class="flex gap-2">
                 @if (! $poll->hasEnded())

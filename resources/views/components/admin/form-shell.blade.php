@@ -12,6 +12,9 @@
             @if ($exists && $publishable)
                 <x-admin.status :published="$record->isPublished()" />
             @endif
+            @isset($share)
+                <div class="ml-auto">{{ $share }}</div>
+            @endisset
         </div>
         @unless ($canEdit)
             <p class="mt-3 rounded-lg bg-marigold-wash text-turmeric px-4 py-3 text-[14px]">{{ __('You can look but not change this. Only the Admin and the Website editor edit the website.') }}</p>

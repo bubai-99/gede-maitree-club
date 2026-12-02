@@ -1,4 +1,7 @@
 <x-admin.form-shell :record="$record" :route-name="$routeName" :parameter="$parameter" :list-title="$listTitle" :title="$record->exists ? $record->title : __('New notice')">
+    @if ($record->exists && $record->isPublished())
+        <x-slot:share><x-whatsapp-share :text="\App\Support\WhatsAppShare::notice($record)" class="btn-sm" /></x-slot:share>
+    @endif
     <x-admin.bilingual name="title" :label="__('Title')" :record="$record" required />
     <div class="grid sm:grid-cols-3 gap-4">
         <x-field name="slug" :label="__('Link name')" :value="$record->slug" required />

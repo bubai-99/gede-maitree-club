@@ -598,6 +598,18 @@ Phones and computers get notifications from the member app and the console, even
   starts one automatically, see `web_extra_daemons` in `.ddev/config.yaml`; on the server use Supervisor or systemd).
   Push needs HTTPS (or `localhost` / `127.0.0.1` while developing).
 
+## WhatsApp (free: nothing is sent by the app)
+
+Every WhatsApp button opens WhatsApp on the phone with the message written in (a `wa.me` link); the committee
+member picks the person or the club group and presses send. No provider, no cost, no number at risk of a ban.
+
+- To one family: dues reminders, receipts (dues, chanda, catering), catering quotes, event cancellations.
+- **To the club group** (`App\Support\WhatsAppShare`, message in Bengali and English with the link): a published
+  notice (on its edit page), an AGM or open meeting and later its decisions (on the meeting page), a vote while it
+  is open and its result (on the voting page). Members-only notices link to the member app.
+- Automatic messages need the WhatsApp Business API (Meta, paid per message, approved templates); web push
+  notifications are the free automatic channel instead.
+
 ## Security
 
 What protects the site, beyond Laravel's defaults (CSRF tokens, hashed passwords, escaped output):
