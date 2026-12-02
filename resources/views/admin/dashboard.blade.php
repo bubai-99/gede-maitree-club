@@ -153,6 +153,7 @@
                     <li class="paper-card p-6 text-center"><span class="w-11 h-11 mx-auto rounded-full bg-tulsi-wash text-tulsi grid place-items-center"><x-icon name="check-check" class="w-5 h-5" /></span><p class="font-semibold mt-3">{{ __('Nothing waiting for you') }}</p><p class="text-sm text-ink-3 mt-1">{{ __('New payments and requests will show up here.') }}</p></li>
                 @endif
             </ul>
+            <x-push-toggle class="mt-4">{{ __('UPI payments waiting for you, new enquiries for your role, and club news.') }}</x-push-toggle>
         </div>
 
         @if ($latest->isNotEmpty())

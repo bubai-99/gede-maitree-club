@@ -62,7 +62,7 @@ Each milestone ends with: tests green, Pint clean, Larastan clean,
 | M7 | Fees & khata ✅ | Cash entry, online payments with Razorpay Standard Checkout (UPI to the club with a UTR as fallback), UPI confirm and bank statement matching, receipts with numbering, three books, reports |
 | M8 | Events, chanda, passes, scanner ✅ | Registrations and family passes with QR, chanda book (CH-26-0001 series), sponsors, cash handover, budget vs spent, offline gate scanner |
 | M9 | Catering & nursery | Enquiry → quote → advance → bill; roster; counter sale and stock |
-| M10 | Meetings, polls, push | Notices to members, AGM polls, web push. **AGM voting done** (secret ballot, one vote per active family; README → *AGM voting*); **meetings and minutes done** (README → *Meetings and minutes*); web push still to do |
+| M10 | Meetings, polls, push | Notices to members, AGM polls, web push. **AGM voting done** (secret ballot, one vote per active family; README → *AGM voting*); **meetings and minutes done** (README → *Meetings and minutes*); **web push done** (README → *Web push notifications*) ✅ |
 | M11 | Launch | Data import, backups, deploy to a VPS, HTTPS |
 
 ## Data model (first cut)
@@ -114,6 +114,8 @@ polls             id, meeting_id?, question(_bn), details(_bn), options (json: k
                   closes_at, closed_at, created_by, closed_by
 poll_ballots      id, poll_id, family_id, user_id   (who voted; unique poll+family; NO choice)
 poll_tallies      id, poll_id, choice, votes        (count per option; NO family: secret ballot)
+push_subscriptions id, user_id, endpoint, endpoint_hash (unique), public_key, auth_token, content_encoding, device,
+                  last_sent_at   (one row per browser that turned notifications on)
 committee_members id, name(_bn), role, role_bn, phone, photo, sort
 pages             id, key, title(_bn), blocks (json), draft (json), status, published_at   (CMS)
 site_settings     key, value (json)          (contact, menu, SEO, photos)

@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Contracts\OtpSender;
+use App\Contracts\PushSender;
 use App\Models\CateringPackage;
 use App\Models\ChandaEntry;
 use App\Models\CommitteeMember;
@@ -19,6 +20,7 @@ use App\Models\User;
 use App\Payments\ManualUpiGateway;
 use App\Payments\PaymentGateway;
 use App\Payments\RazorpayGateway;
+use App\Push\WebPushSender;
 use App\Support\Otp\LogOtpSender;
 use App\Support\PageContent;
 use App\Support\PlantLists;
@@ -59,6 +61,8 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(PaymentGateway::class, fn ($app): PaymentGateway => RazorpayGateway::configured()
             ? $app->make(RazorpayGateway::class)
             : $app->make(ManualUpiGateway::class));
+
+        $this->app->bind(PushSender::class, WebPushSender::class);
 
         $this->app->bind(OtpSender::class, function (): OtpSender {
             return match (config('services.otp.driver')) {

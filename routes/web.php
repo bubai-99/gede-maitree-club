@@ -8,6 +8,7 @@ use App\Http\Controllers\Auth\OtpLoginController;
 use App\Http\Controllers\Auth\PasswordResetLinkController;
 use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\Member;
+use App\Http\Controllers\PushSubscriptionController;
 use App\Http\Controllers\Site;
 use App\Http\Controllers\Webhooks;
 use Illuminate\Support\Facades\Route;
@@ -99,6 +100,12 @@ Route::middleware('guest')->group(function () {
 // An ID card photo: the family in the member app, or the committee members who manage members (checked in the controller).
 Route::get('/app/members/{member}/photo', [Member\MemberPhotoController::class, 'show'])->middleware('auth')->name('member.photos.show');
 
+// Web push: a signed-in browser turns notifications on or off (member app and console).
+Route::middleware(['auth', 'throttle:20,1'])->controller(PushSubscriptionController::class)->group(function () {
+    Route::post('/push/subscription', 'store')->name('push.subscribe');
+    Route::delete('/push/subscription', 'destroy')->name('push.unsubscribe');
+});
+
 Route::prefix('app')->name('member.')->middleware(['auth', 'member'])->group(function () {
     Route::get('/', Member\HomeController::class)->name('home');
     Route::post('/logout', [MemberLoginController::class, 'destroy'])->name('logout');
@@ -164,6 +171,10 @@ Route::prefix('app')->name('member.')->middleware(['auth', 'member'])->group(fun
 Route::prefix('admin')->name('admin.')->middleware(['auth', 'committee'])->group(function () {
     Route::get('/', Admin\DashboardController::class)->name('dashboard');
     Route::post('/logout', [CommitteeLoginController::class, 'destroy'])->name('logout');
+
+    // A notification to all members' phones (notifications.send)
+    Route::get('/notify', [Admin\NotifyController::class, 'create'])->name('notify.create');
+    Route::post('/notify', [Admin\NotifyController::class, 'store'])->middleware('throttle:10,1')->name('notify.store');
 
     // Meetings and minutes (everyone on the committee reads; meetings.manage writes)
     Route::controller(Admin\MeetingController::class)->prefix('meetings')->name('meetings.')->group(function () {

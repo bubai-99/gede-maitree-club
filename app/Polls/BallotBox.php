@@ -8,6 +8,7 @@ use App\Models\Poll;
 use App\Models\PollBallot;
 use App\Models\PollTally;
 use App\Models\User;
+use App\Push\ClubNotifications;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -51,6 +52,10 @@ class BallotBox
 
             activity('polls')->performedOn($poll)->causedBy($by)->event('created')
                 ->log("Poll opened: {$poll->question}");
+
+            if ($poll->isOpen()) {
+                app(ClubNotifications::class)->pollOpened($poll);
+            }
 
             return $poll;
         });

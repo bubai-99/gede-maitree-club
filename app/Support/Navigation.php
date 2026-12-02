@@ -88,6 +88,7 @@ final class Navigation
             ['route' => 'admin.panjika.index', 'icon' => 'moon-star', 'label' => 'Panjika', 'ability' => 'website.view'],
             ['route' => 'admin.notices.index', 'icon' => 'megaphone', 'label' => 'Notices', 'ability' => 'website.view'],
             ['route' => 'admin.meetings.index', 'icon' => 'users', 'label' => 'Meetings & minutes', 'ability' => 'console.view'],
+            ['route' => 'admin.notify.create', 'icon' => 'bell-ring', 'label' => 'Send a notification', 'ability' => 'notifications.send'],
             ['route' => 'admin.polls.index', 'icon' => 'vote', 'label' => 'AGM voting', 'ability' => 'console.view'],
             ['route' => 'admin.news.index', 'icon' => 'newspaper', 'label' => 'News', 'ability' => 'website.view', 'also' => 'admin.news-categories.*'],
             ['route' => 'admin.reviews.index', 'icon' => 'star', 'label' => 'Reviews', 'ability' => 'website.view'],

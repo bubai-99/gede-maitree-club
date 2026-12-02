@@ -21,6 +21,8 @@
                 </div>
             </div>
 
+            <x-push-toggle />
+
             {{-- Family on this membership --}}
             <section aria-labelledby="people-h">
                 <div class="flex items-baseline justify-between mb-2">

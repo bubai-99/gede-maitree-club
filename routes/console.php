@@ -6,6 +6,7 @@ use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
+use Minishlink\WebPush\VAPID;
 
 Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
@@ -37,6 +38,17 @@ Artisan::command('payments:expire {--minutes= : Minutes after which an unfinishe
 
     return 0;
 })->purpose('Mark checkouts that were started but never paid as expired');
+
+Artisan::command('push:keys', function (): int {
+    $keys = VAPID::createVapidKeys();
+
+    $this->info('Put these in .env (once; changing them later means everyone turns notifications on again):');
+    $this->line('VAPID_PUBLIC_KEY='.$keys['publicKey']);
+    $this->line('VAPID_PRIVATE_KEY='.$keys['privateKey']);
+    $this->line('VAPID_SUBJECT=mailto:<the club\'s email>');
+
+    return 0;
+})->purpose('Make the VAPID key pair for web push notifications');
 
 // Run by `php artisan schedule:run` every minute (cron) on the server.
 Schedule::command('dues:generate')->monthlyOn(1, '06:00')->withoutOverlapping();

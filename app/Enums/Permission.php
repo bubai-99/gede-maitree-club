@@ -29,6 +29,7 @@ final class Permission
         'nursery.manage',
         'polls.manage',
         'meetings.manage',
+        'notifications.send',
         'member.app',
     ];
 

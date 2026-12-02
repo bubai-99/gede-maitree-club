@@ -75,6 +75,35 @@ self.addEventListener('fetch', (event) => {
   );
 });
 
+// Web push (App\Jobs\SendPushMessage): show the notification; a tap opens its page, reusing a
+// tab of this site that is already open.
+self.addEventListener('push', (event) => {
+  let data = {};
+  try { data = event.data ? event.data.json() : {}; } catch { data = { body: event.data?.text() }; }
+
+  const url = typeof data.url === 'string' && data.url.startsWith(self.location.origin) ? data.url : '/app';
+  const icon = new URL(url).pathname.startsWith('/admin') ? '/icons/admin-192.png?v=2' : '/icons/member-192.png';
+
+  event.waitUntil(self.registration.showNotification(data.title || 'Gede Maitree Club', {
+    body: data.body || '',
+    icon,
+    tag: data.tag || undefined,
+    renotify: Boolean(data.tag),
+    data: { url },
+  }));
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const url = event.notification.data?.url || '/app';
+
+  event.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((tabs) => {
+    const same = tabs.find((tab) => new URL(tab.url).origin === self.location.origin);
+    if (same) return same.navigate(url).then((tab) => (tab || same).focus()).catch(() => same.focus());
+    return self.clients.openWindow(url);
+  }));
+});
+
 self.addEventListener('message', (event) => {
   if (event.data === 'clear-cache') event.waitUntil(caches.delete(CACHE));
 });

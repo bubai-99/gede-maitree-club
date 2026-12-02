@@ -5,6 +5,7 @@ namespace App\Meetings;
 use App\Enums\MeetingKind;
 use App\Models\Meeting;
 use App\Models\User;
+use App\Push\ClubNotifications;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -26,6 +27,8 @@ class MinuteBook
 
         activity('meetings')->performedOn($meeting)->causedBy($by)->event('created')
             ->log("Meeting scheduled: {$meeting->title}");
+
+        app(ClubNotifications::class)->meetingCalled($meeting);
 
         return $meeting;
     }
@@ -121,6 +124,8 @@ class MinuteBook
 
             activity('meetings')->performedOn($locked)->causedBy($by)->event('published')
                 ->log("Minutes published: {$locked->title}");
+
+            app(ClubNotifications::class)->minutesPublished($locked);
         });
     }
 

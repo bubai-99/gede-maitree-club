@@ -13,6 +13,7 @@ use App\Http\Requests\Site\PhotosRequest;
 use App\Http\Requests\Site\PublicFormRequest;
 use App\Http\Requests\Site\VolunteerRequest;
 use App\Models\Enquiry;
+use App\Push\ClubNotifications;
 use Illuminate\Http\RedirectResponse;
 
 /**
@@ -69,7 +70,7 @@ class EnquiryController extends Controller
 
     private function save(PublicFormRequest $request, EnquiryKind $kind, string $thanks): RedirectResponse
     {
-        Enquiry::query()->create([
+        $enquiry = Enquiry::query()->create([
             'kind' => $kind,
             'name' => $request->string('name')->trim()->toString(),
             'phone' => $request->phone(),
@@ -77,6 +78,8 @@ class EnquiryController extends Controller
             'payload' => $request->payload(),
             'locale' => app()->getLocale(),
         ]);
+
+        app(ClubNotifications::class)->enquiryReceived($enquiry);
 
         return back()->with('status', $thanks);
     }

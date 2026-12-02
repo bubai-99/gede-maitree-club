@@ -514,6 +514,38 @@ Code: `App\Meetings\MinuteBook`, `App\Http\Controllers\Admin\MeetingController`,
 pulling this change run `php artisan migrate` and `php artisan db:seed --class=RoleSeeder` (adds
 `meetings.manage`).
 
+## Web push notifications
+
+Phones and computers get notifications from the member app and the console, even when the app is closed
+(Web Push with VAPID keys, `minishlink/web-push`; no Firebase account needed).
+
+- **Turning it on:** the *Notifications on this phone* switch on the member app's *Family & profile* page and on
+  the console's *Today* page. Each browser asks once for permission. On iPhone (iOS 16.4+), web push works only
+  in the app added to the home screen; the switch says so. Signing out turns it off on that phone (a shared phone
+  never gets the previous person's messages).
+- **What is sent** (`App\Push\ClubNotifications`), each in the person's own language:
+
+  | When | Who |
+  |---|---|
+  | A notice is published (first time) | all active member families |
+  | A vote opens | all active member families |
+  | An AGM or open meeting is called; its minutes are published | all active member families |
+  | A payment is confirmed (receipt) / a UPI payment is not found | that family only |
+  | A member sends a UPI payment for checking | committee with `fees.manage` (Treasurer, Admin) |
+  | A website form is sent | whoever handles that kind of enquiry |
+  | *Send a notification* (console, `notifications.send`: the Secretary) | all active member families; 5 an hour, audit log |
+
+- **How:** a queued job (`App\Jobs\SendPushMessage`) sends after the database commit, so a change that is rolled
+  back notifies nobody. Browsers that have unsubscribed or expired are removed when the push service says so.
+  Messages are encrypted for each browser; the push service (Google, Mozilla, Apple) cannot read them.
+- **Safety:** a subscription is accepted only for the browsers' real push services (`PushSubscriptionController::PUSH_HOSTS`),
+  so nobody can make the server send requests to an address of their choosing.
+- **Setting up:** `php artisan push:keys` prints a key pair; put `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` and
+  `VAPID_SUBJECT=mailto:<club email>` in `.env` once (new keys later mean everyone turns notifications on again).
+  Without keys the switch is hidden and nothing is sent. A queue worker must run (`php artisan queue:work`; DDEV
+  starts one automatically, see `web_extra_daemons` in `.ddev/config.yaml`; on the server use Supervisor or systemd).
+  Push needs HTTPS (or `localhost` / `127.0.0.1` while developing).
+
 ## Security
 
 What protects the site, beyond Laravel's defaults (CSRF tokens, hashed passwords, escaped output):
@@ -553,7 +585,13 @@ SESSION_SECURE_COOKIE=true # cookies only over HTTPS
 SESSION_ENCRYPT=true
 CLUB_UPI_ID=<club>@<bank>  # fixes where members pay
 MAIL_MAILER=smtp           # not log: password-reset links must not sit in a log file
+VAPID_PUBLIC_KEY=...       # php artisan push:keys (once)
+VAPID_PRIVATE_KEY=...
+VAPID_SUBJECT=mailto:<club email>
 ```
+
+- Keep a queue worker running (`php artisan queue:work`, under Supervisor or systemd) for notifications, and
+  the scheduler (`* * * * * php artisan schedule:run`) for dues and expiring checkouts.
 
 - Serve over HTTPS only (redirect HTTP), and keep `.env` and `storage/` out of the web root (the web
   root is `public/`).
@@ -564,7 +602,7 @@ MAIL_MAILER=smtp           # not log: password-reset links must not sit in a log
 
 ## Not built yet
 
-These are later milestones in [PLAN.md](PLAN.md): web push, data import and deployment. Also left for later:
+These are later milestones in [PLAN.md](PLAN.md): data import and deployment. Also left for later:
 
 - one-time codes by SMS (only the log driver exists until the club has a DLT-registered sender);
 - the committee's second sign-in step shown in the prototype;
