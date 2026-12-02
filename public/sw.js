@@ -3,10 +3,37 @@
 // The cache is cleared on sign-out, on any sign-in page and when a page redirects to sign-in
 // (see resources/js/forget.js).
 //
-// - Member passes (/app/events/passes/...) are ordinary pages: once opened they show offline.
-// - The gate scanner page (/admin/scan) and its script and .wasm are cached the same way; its data
-//   (pass list, queued scans) lives in IndexedDB, so its JSON calls (/admin/scan/...) are never cached.
-const CACHE = 'gmc-v3';
+// Only what is needed offline is kept on the phone (a shared phone must not hold the books):
+// - the public website and static files (build assets, icons, photos, fonts, the scanner's .wasm);
+// - member app: home, passes and events, ID cards (with the family's photos) and notices;
+// - console: the gate scanner page only. Its data (pass list, queued scans) lives in IndexedDB,
+//   so its JSON calls (/admin/scan/...) are never cached.
+// Never cached: receipts, statement, paying, voting, profile, khata, reports, CSV exports and
+// every other console page.
+const CACHE = 'gmc-v4';
+
+const SIGNED_IN_ALLOWED = [
+  /^\/app$/,
+  /^\/app\/events(\/|$)/,
+  /^\/app\/card$/,
+  /^\/app\/notices(\/|$)/,
+  /^\/app\/members\/\d+\/photo$/,
+  /^\/admin\/scan$/,
+];
+
+const STATIC_FILE = /\.(?:css|js|mjs|wasm|woff2?|ttf|png|jpe?g|webp|avif|gif|svg|ico|webmanifest|json)$/;
+
+function cacheable(url) {
+  const path = url.pathname;
+  const signedIn = path === '/app' || path.startsWith('/app/') || path === '/admin' || path.startsWith('/admin/');
+
+  if (!signedIn) return !path.endsWith('.csv');
+  if (path.startsWith('/admin/') && STATIC_FILE.test(path)) return false; // exports, scan data
+  return SIGNED_IN_ALLOWED.some((rule) => rule.test(path));
+}
+
+const offline = () => new Response('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Offline</title><p style="font:16px system-ui;padding:24px">You are offline. This page is not kept on the phone. · আপনি অফলাইন। এই পাতা ফোনে রাখা থাকে না।</p>',
+  { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8' } });
 
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (event) => event.waitUntil(
@@ -23,7 +50,8 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET' || url.origin !== location.origin || url.pathname.endsWith('/logout')
     || url.pathname.startsWith('/app/pay') || url.pathname.startsWith('/admin/scan/')) return;
 
-  const fallback = url.pathname.startsWith('/admin') ? '/admin' : '/app';
+  const keep = cacheable(url);
+  const fallback = url.pathname.startsWith('/admin') ? '/admin/scan' : '/app';
 
   event.respondWith(
     fetch(request)
@@ -33,14 +61,17 @@ self.addEventListener('fetch', (event) => {
           caches.delete(CACHE);
           return response;
         }
-        if (response.ok && response.type === 'basic') {
+        if (keep && response.ok && response.type === 'basic') {
           const copy = response.clone();
           caches.open(CACHE).then((cache) => cache.put(request, copy));
         }
         return response;
       })
-      .catch(() => caches.match(request, { ignoreSearch: url.pathname === '/admin/scan' })
-        .then((hit) => hit || caches.match(fallback))),
+      .catch(() => (keep
+        ? caches.match(request, { ignoreSearch: url.pathname === '/admin/scan' })
+        : Promise.resolve(undefined))
+        .then((hit) => hit || (request.mode === 'navigate' ? caches.match(fallback) : undefined))
+        .then((hit) => hit || offline())),
   );
 });
 

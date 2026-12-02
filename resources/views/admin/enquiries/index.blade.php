@@ -9,7 +9,7 @@
             <label for="f-kind" class="label">{{ __('Form') }}</label>
             <select id="f-kind" name="kind" class="field h-10">
                 <option value="">{{ __('All') }}</option>
-                @foreach (\App\Enums\EnquiryKind::cases() as $option)
+                @foreach ($kinds as $option)
                     <option value="{{ $option->value }}" @selected($kind === $option)>{{ $option->label() }}</option>
                 @endforeach
             </select>

@@ -266,6 +266,33 @@ class GateScannerTest extends TestCase
         $this->assertNull($this->pass->refresh()->used_at);
     }
 
+    public function test_an_old_phone_time_cannot_undo_an_admission_later(): void
+    {
+        $uuid = (string) Str::uuid();
+        $at = now();
+        $this->scan(['uuid' => $uuid, 'code' => $this->pass->qrText()])->assertJsonPath('scan.result', 'allowed');
+
+        // An hour later the same volunteer "syncs" an undo claiming it was made 30 seconds after the scan.
+        $this->travel(1)->hours();
+        $this->actingAs($this->volunteer)->postJson('/admin/scan/picnic/sync', ['ops' => [
+            ['op' => 'undo', 'uuid' => $uuid, 'at' => $at->copy()->addSeconds(30)->toIso8601String()],
+        ]])->assertOk()->assertJsonPath('results.0.ok', false);
+
+        $this->assertNull(PassScan::query()->where('uuid', $uuid)->sole()->undone_at);
+        $this->assertNotNull($this->pass->refresh()->used_at);
+    }
+
+    public function test_an_offline_scan_cannot_claim_to_be_from_days_ago(): void
+    {
+        $this->travelTo(now()->setTime(18, 0));
+        $uuid = (string) Str::uuid();
+        $this->actingAs($this->volunteer)->postJson('/admin/scan/picnic/sync', ['ops' => [
+            ['op' => 'scan', 'uuid' => $uuid, 'code' => $this->pass->qrText(), 'scanned_at' => now()->subDay()->toIso8601String(), 'local_result' => 'allowed', 'people' => 2],
+        ]])->assertOk();
+
+        $this->assertSame('12:00', PassScan::query()->where('uuid', $uuid)->sole()->scanned_at->format('H:i'));
+    }
+
     public function test_only_scanning_roles_may_use_the_scanner(): void
     {
         foreach ([Role::WebsiteEditor, Role::NurseryInCharge, Role::Treasurer] as $role) {

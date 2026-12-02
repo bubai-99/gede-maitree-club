@@ -27,6 +27,12 @@ use Illuminate\Support\Facades\DB;
  */
 class GateKeeper
 {
+    /** How old an offline scan may say it is. */
+    public const OFFLINE_MAX_HOURS = 6;
+
+    /** A change with the phone's own time must reach the server this soon after its scan did. */
+    public const SYNC_GRACE_SECONDS = 600;
+
     /**
      * @param  array{uuid: string, code?: ?string, family_no?: ?string, gate?: ?string, scanned_at?: ?CarbonInterface, offline?: bool, local_result?: ?ScanResult, people?: ?int, let_in?: bool}  $input
      *
@@ -470,7 +476,13 @@ class GateKeeper
             throw new GateException('This scan was already undone.');
         }
 
-        $when = $at !== null ? Carbon::instance($at)->min(now()) : now();
+        // The phone's time counts only for a change that arrives with its scan (queued offline
+        // and synced together). Otherwise the server's clock decides, so an old "at" cannot
+        // undo or change an admission hours later.
+        $arrivedWithScan = $locked->created_at !== null && $locked->created_at->greaterThan(now()->subSeconds(self::SYNC_GRACE_SECONDS));
+        $when = $at !== null && $arrivedWithScan
+            ? Carbon::instance($at)->setTimezone(config('app.timezone'))->max($locked->scanned_at)->min(now())
+            : now();
 
         if ($when->greaterThan($locked->scanned_at->copy()->addSeconds(PassScan::UNDO_SECONDS))) {
             throw new GateException('Too late to change this scan: it is more than two minutes old.');
@@ -499,7 +511,8 @@ class GateKeeper
     }
 
     /**
-     * Offline scans keep the phone's time, within reason (not in the future, not days old).
+     * Offline scans keep the phone's time, within reason: not in the future and at most
+     * OFFLINE_MAX_HOURS old, so a backdated scan cannot take over "first scan wins" from days ago.
      */
     private function scanTime(?CarbonInterface $at, bool $offline): Carbon
     {
@@ -511,6 +524,6 @@ class GateKeeper
         // wall time, so convert first or the scan is stored 5½ hours early.
         $at = Carbon::instance($at)->setTimezone(config('app.timezone'));
 
-        return $at->greaterThan(now()) ? now() : $at->max(now()->subDays(2));
+        return $at->greaterThan(now()) ? now() : $at->max(now()->subHours(self::OFFLINE_MAX_HOURS));
     }
 }

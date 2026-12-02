@@ -65,8 +65,8 @@ class DashboardController extends Controller
                 : null,
             'upiWaiting' => $fees ? $waiting()->with(['family', 'dues'])->oldest('submitted_at')->limit(5)->get() : collect(),
             'upiWaitingCount' => $fees ? $waiting()->count() : 0,
-            'openEnquiries' => Enquiry::query()->open()->count(),
-            'latestEnquiries' => Enquiry::query()->open()->latest()->limit(3)->get(),
+            'openEnquiries' => Enquiry::query()->visibleTo($user)->open()->count(),
+            'latestEnquiries' => Enquiry::query()->visibleTo($user)->open()->latest()->limit(3)->get(),
             'owing' => $fees
                 ? Family::query()->whereHas('dues', fn ($q) => $q->where('status', DueStatus::Due->value), '>=', 3)->orderBy('family_no')->get()
                 : collect(),

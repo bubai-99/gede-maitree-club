@@ -63,7 +63,7 @@ final class Navigation
             ['route' => 'admin.dashboard', 'icon' => 'layout-dashboard', 'label' => 'Today', 'ability' => 'console.view'],
         ]],
         ['group' => 'Members', 'items' => [
-            ['route' => 'admin.enquiries.index', 'icon' => 'user-check', 'label' => 'Enquiries', 'ability' => 'console.view', 'badge' => 'enquiries'],
+            ['route' => 'admin.enquiries.index', 'icon' => 'user-check', 'label' => 'Enquiries', 'ability' => 'enquiries.open', 'badge' => 'enquiries'],
             ['route' => 'admin.collect', 'icon' => 'hand-coins', 'label' => 'Collect payment', 'ability' => 'fees.manage'],
             ['route' => 'admin.dues.index', 'icon' => 'bell-ring', 'label' => 'Dues & reminders', 'ability' => 'fees.manage', 'badge' => 'dues'],
         ]],
@@ -153,7 +153,7 @@ final class Navigation
     public static function badge(string $key): int
     {
         return match ($key) {
-            'enquiries' => Enquiry::query()->open()->count(),
+            'enquiries' => ($user = auth()->user()) instanceof User ? Enquiry::query()->visibleTo($user)->open()->count() : 0,
             'dues' => Due::query()->where('status', DueStatus::Due->value)->distinct()->count('family_id'),
             'payments' => Payment::query()->where('status', PaymentStatus::AwaitingConfirmation->value)->count(),
             // New catering enquiries: on the board but not yet quoted, or from the website and not yet on the board.

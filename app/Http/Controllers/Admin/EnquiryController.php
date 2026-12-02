@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Enums\EnquiryKind;
 use App\Http\Controllers\Controller;
 use App\Models\Enquiry;
+use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -26,11 +27,16 @@ class EnquiryController extends Controller
         ]);
         $kind = $request->enum('kind', EnquiryKind::class);
         $show = $request->string('show', 'open')->toString();
+        $user = $request->user();
+        assert($user instanceof User);
+        $kinds = EnquiryKind::visibleTo($user);
 
         return view('admin.enquiries.index', [
             'kind' => $kind,
+            'kinds' => $kinds,
             'show' => $show,
             'enquiries' => Enquiry::query()
+                ->visibleTo($user)
                 ->when($kind, fn ($q) => $q->where('kind', $kind?->value))
                 ->when($show === 'open', fn ($q) => $q->whereNull('handled_at'))
                 ->when($show === 'handled', fn ($q) => $q->whereNotNull('handled_at'))

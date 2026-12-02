@@ -118,9 +118,12 @@ committee role. The `member` and `committee` middleware keep the two apart: memb
 the console and committee-only accounts are sent from the member app to the console. Someone who
 is both can use both.
 
-- Five wrong passwords in a minute (per login and address) throttle the form; ten wrong passwords
-  for one login lock it for 15 minutes. Sessions are regenerated on sign-in and invalidated on
-  sign-out; every form has a CSRF token.
+- Wrong passwords (`LoginRequest`), built so that a stranger cannot lock the real person out:
+  five a minute for a login from one address throttle the form, and ten lock that login **from that
+  address** for 15 minutes; one address gets at most 30 wrong passwords an hour across all logins;
+  50 wrong passwords an hour for one login from anywhere lock it, except on a device that has signed
+  in to it before (an encrypted `gmc_known` cookie), so the owner's phone still gets in. Sessions are
+  regenerated on sign-in and invalidated on sign-out; every form has a CSRF token.
 - Forgotten passwords: `/forgot-password` emails a reset link. The mail driver is `log` until the
   club has an email account, so the link is written to `storage/logs/laravel.log`.
 - Setting a new password from a reset link signs that account out on every other device.
@@ -500,6 +503,16 @@ What protects the site, beyond Laravel's defaults (CSRF tokens, hashed passwords
   cash and bank cannot go below zero.
 - Uploads are images only (no SVG), stored with server-made names; member photos and bill photos are on
   the private disk and served only through controllers that check who is asking.
+- Enquiries from the website forms (names, phones) are shown only to whoever deals with that kind
+  (`EnquiryKind::ability()`): membership applications to `members.manage`, catering to the catering
+  in-charge, volunteers to `events.manage`, chanda pledges to `chanda.manage`, contact/photos/club letter
+  to the website editor; the Admin sees all. Volunteers see none.
+- The service worker (`public/sw.js`) keeps on the phone only what is needed offline: the public website,
+  static files, member home, passes/events, ID cards and notices, and the gate scanner page. Receipts,
+  the statement, paying, voting, the khata, reports, exports and every other console page are never stored.
+- Gate scanner: an offline change (undo, head count, let back in) keeps the phone's time only when it
+  arrives with its scan (within 10 minutes of the scan reaching the server); otherwise the server's clock
+  decides, so an old time cannot undo an admission later. An offline scan may be at most 6 hours old.
 - `composer audit` and `npm audit` should be clean before each release.
 
 ### Before going live (production checklist)

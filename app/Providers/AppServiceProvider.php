@@ -6,6 +6,7 @@ use App\Contracts\OtpSender;
 use App\Models\CateringPackage;
 use App\Models\ChandaEntry;
 use App\Models\CommitteeMember;
+use App\Models\Enquiry;
 use App\Models\Event;
 use App\Models\LedgerEntry;
 use App\Models\NewsCategory;
@@ -96,6 +97,7 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('khata.open', fn (User $user): bool => $user->can('viewAny', LedgerEntry::class));
         Gate::define('reports.open', fn (User $user): bool => $user->can('viewReports', LedgerEntry::class));
         Gate::define('chanda.open', fn (User $user): bool => $user->can('viewAny', ChandaEntry::class));
+        Gate::define('enquiries.open', fn (User $user): bool => $user->can('viewAny', Enquiry::class));
         Gate::define('panjika.manage', fn (User $user): bool => $user->can('events.manage') || $user->can('website.edit'));
         Gate::define('chanda.cash', fn (User $user): bool => $user->can('receiveCash', ChandaEntry::class));
 

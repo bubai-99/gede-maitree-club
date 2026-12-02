@@ -4,11 +4,14 @@ namespace Tests\Feature;
 
 use App\Contracts\OtpSender;
 use App\Enums\BookCode;
+use App\Enums\EnquiryKind;
 use App\Enums\LedgerAccount;
 use App\Enums\LedgerHead;
 use App\Enums\LedgerType;
 use App\Enums\Role;
+use App\Http\Requests\Auth\LoginRequest;
 use App\Models\Book;
+use App\Models\Enquiry;
 use App\Models\Event;
 use App\Models\Family;
 use App\Models\LedgerEntry;
@@ -87,6 +90,45 @@ class SecurityTest extends TestCase
         // The password opens the console.
         $this->post('/admin/login', ['login' => '9831734917', 'password' => 'secret-pass-1'])->assertRedirect(route('admin.dashboard'));
         $this->get('/admin')->assertOk();
+    }
+
+    public function test_a_stranger_cannot_lock_the_real_person_out_from_another_address(): void
+    {
+        $this->user(Role::Treasurer);
+
+        foreach (range(1, LoginRequest::MAX_BEFORE_LOCKOUT) as $try) {
+            $this->withServerVariables(['REMOTE_ADDR' => '203.0.113.'.intdiv($try - 1, 4)])
+                ->post('/admin/login', ['login' => '9831734917', 'password' => 'wrong']);
+        }
+        $this->withServerVariables(['REMOTE_ADDR' => '203.0.113.0'])
+            ->post('/admin/login', ['login' => '9831734917', 'password' => 'wrong'])->assertSessionHasErrors('login');
+
+        // The treasurer, from home, still signs in.
+        $this->withServerVariables(['REMOTE_ADDR' => '198.51.100.7'])
+            ->post('/admin/login', ['login' => '9831734917', 'password' => 'secret-pass-1'])
+            ->assertRedirect(route('admin.dashboard'));
+    }
+
+    public function test_a_spread_out_attack_locks_the_login_except_on_a_known_device(): void
+    {
+        $this->user(Role::Treasurer);
+
+        foreach (range(1, LoginRequest::MAX_PER_LOGIN_HOUR) as $try) {
+            $this->withServerVariables(['REMOTE_ADDR' => '10.0.'.intdiv($try, 250).'.'.($try % 250)])
+                ->post('/admin/login', ['login' => '9831734917', 'password' => 'wrong']);
+        }
+
+        $this->withServerVariables(['REMOTE_ADDR' => '198.51.100.7'])
+            ->post('/admin/login', ['login' => '9831734917', 'password' => 'secret-pass-1'])
+            ->assertSessionHasErrors('login');
+        $this->assertGuest();
+
+        // The treasurer's own phone has signed in before: it is let through.
+        $this->withServerVariables(['REMOTE_ADDR' => '198.51.100.7'])
+            ->withCookie(LoginRequest::DEVICE_COOKIE, (string) json_encode([hash('sha256', '9831734917')]))
+            ->post('/admin/login', ['login' => '9831734917', 'password' => 'secret-pass-1'])
+            ->assertRedirect(route('admin.dashboard'))
+            ->assertCookie(LoginRequest::DEVICE_COOKIE);
     }
 
     public function test_each_code_has_five_tries_counted_before_the_check(): void
@@ -173,6 +215,26 @@ class SecurityTest extends TestCase
 
         $this->actingAs($admin)->post(route('admin.khata.reverse', $line), ['note' => 'Trying to undo'])->assertSessionHas('error');
         $this->assertSame(1, LedgerEntry::query()->count());
+    }
+
+    public function test_enquiries_go_only_to_whoever_deals_with_them(): void
+    {
+        $catering = Enquiry::factory()->create(['kind' => EnquiryKind::Catering, 'name' => 'Catering Sample']);
+        $join = Enquiry::factory()->create(['kind' => EnquiryKind::Join, 'name' => 'Join Sample']);
+
+        $volunteer = User::factory()->committee()->create();
+        $volunteer->assignRole(Role::Volunteer->value);
+        $this->actingAs($volunteer)->get('/admin/enquiries')->assertForbidden();
+        $this->actingAs($volunteer)->get("/admin/enquiries/{$join->id}")->assertForbidden();
+        $this->actingAs($volunteer)->get('/admin')->assertOk()->assertDontSee('Join Sample');
+
+        $cook = User::factory()->committee()->create();
+        $cook->assignRole(Role::CateringInCharge->value);
+        $this->actingAs($cook)->get('/admin/enquiries?show=all')->assertOk()->assertSee('Catering Sample')->assertDontSee('Join Sample');
+        $this->actingAs($cook)->get("/admin/enquiries/{$catering->id}")->assertOk();
+        $this->actingAs($cook)->get("/admin/enquiries/{$join->id}")->assertForbidden();
+
+        $this->actingAs($this->user(Role::Treasurer))->get("/admin/enquiries/{$join->id}")->assertOk();
     }
 
     public function test_pages_carry_browser_protections(): void
