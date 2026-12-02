@@ -776,3 +776,32 @@ html.js:not(.img-fallback) :is(main, [role="dialog"], aside) :has(> img:not(.is-
 .lightbox-thumb:hover { opacity: .85; }
 .lightbox-thumb.is-current { opacity: 1; outline-color: #fff; }
 @media (prefers-reduced-motion: reduce) { .lightbox[open], .lightbox-spinner { animation: none; } }
+
+/* Toasts (components/flash.blade.php): one-off messages after a form is sent, floating just under the header */
+.toast-stack { position: fixed; z-index: 60; top: calc(var(--toast-top, 76px) + env(safe-area-inset-top, 0px)); left: 12px; right: 12px;
+  display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none; }
+@media (min-width: 640px) { .toast-stack { left: auto; right: 24px; align-items: flex-end; } }
+.toast { pointer-events: auto; position: relative; overflow: hidden; display: flex; align-items: flex-start; gap: 12px;
+  width: 100%; max-width: 420px; padding: 12px 10px 12px 12px; border-radius: 14px; background: var(--color-card);
+  border: 1px solid var(--color-rule); box-shadow: 0 16px 36px -14px rgb(16 24 40 / .32), 0 2px 6px -2px rgb(16 24 40 / .08);
+  color: var(--color-ink); font-size: 15px; line-height: 1.45; }
+.toast-icon { flex: none; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 999px; }
+.toast-success .toast-icon { background: var(--color-tulsi-wash); color: var(--color-tulsi); }
+.toast-error { border-color: color-mix(in srgb, var(--color-sindoor) 35%, var(--color-rule)); }
+.toast-error .toast-icon { background: var(--color-sindoor-wash); color: var(--color-sindoor-deep); }
+.toast-text { flex: 1; min-width: 0; padding-top: 4px; font-weight: 500; overflow-wrap: anywhere; }
+.toast-close { flex: none; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 999px; color: var(--color-ink-2, #5b6068); }
+.toast-close:hover { background: var(--color-paper-2, #f4f3f1); color: var(--color-ink); }
+.toast-close:focus-visible { outline: 2px solid var(--color-sindoor); outline-offset: 1px; }
+/* How long a success stays: a thin bar running down along the bottom, stopped while the pointer is on it */
+.toast-timer { position: absolute; left: 0; bottom: 0; height: 3px; width: 100%; background: var(--color-tulsi); opacity: .5;
+  transform-origin: left; animation: toast-time 6s linear forwards; }
+.toast:hover .toast-timer, .toast:focus-within .toast-timer { animation-play-state: paused; }
+@keyframes toast-time { to { transform: scaleX(0); } }
+.toast-enter { transition: opacity .25s ease, transform .3s cubic-bezier(.2, .8, .2, 1); }
+.toast-leave { transition: opacity .2s ease, transform .2s ease; }
+.toast-from { opacity: 0; transform: translateY(-8px) scale(.98); }
+.toast { animation: toast-in .3s cubic-bezier(.2, .8, .2, 1); }
+@keyframes toast-in { from { opacity: 0; transform: translateY(-8px) scale(.98); } }
+@media (prefers-reduced-motion: reduce) { .toast, .toast-timer { animation: none; } .toast-timer { display: none; } .toast-enter, .toast-leave { transition: none; } }
+@media print { .toast-stack { display: none; } }

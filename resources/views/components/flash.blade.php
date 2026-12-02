@@ -1,21 +1,25 @@
+@props(['toast' => ''])
 {{-- One-off messages after a form is sent (stored in the session as a translation key, with optional :placeholders). --}}
+{{-- toast: classes for the toasts' place (a layout whose header is another height sets --toast-top) --}}
 @php
     $replace = is_array(session('status_replace')) ? session('status_replace') : [];
 @endphp
-@if (session('status'))
-    <div role="status" {{ $attributes->merge(['class' => 'mx-auto max-w-[1160px] px-5 mt-4']) }} data-no-print>
-        <p class="flex items-start gap-3 rounded-xl border border-tulsi/30 bg-tulsi-wash px-4 py-3 text-[15px] text-tulsi">
-            <x-icon name="circle-check" class="w-5 h-5 mt-0.5" />
-            <span>{{ __(session('status'), $replace) }}</span>
-        </p>
-    </div>
-@endif
-@if (session('error'))
-    <div role="alert" {{ $attributes->merge(['class' => 'mx-auto max-w-[1160px] px-5 mt-4']) }} data-no-print>
-        <p class="flex items-start gap-3 rounded-xl border border-sindoor/30 bg-sindoor-wash px-4 py-3 text-[15px] text-sindoor-deep">
-            <x-icon name="circle-alert" class="w-5 h-5 mt-0.5" />
-            <span>{{ __(session('error'), $replace) }}</span>
-        </p>
+{{-- A toast under the header (top right on a computer, full width on a phone): a success hides itself after
+     a few seconds (kept while the pointer is on it), an error stays until closed. Without scripts it simply shows. --}}
+@if (session('status') || session('error'))
+    <div class="toast-stack {{ $toast }}" data-no-print>
+        @foreach (['status' => ['success', 'circle-check', 'status'], 'error' => ['error', 'circle-alert', 'alert']] as $key => [$kind, $icon, $role])
+            @if (session($key))
+                <div class="toast toast-{{ $kind }}" role="{{ $role }}" x-data="{ open: true, timer: 0, hide() { this.open = false }, wait() { @if ($kind === 'success') this.timer = setTimeout(() => this.hide(), 6000) @endif }, stay() { clearTimeout(this.timer) } }"
+                     x-init="wait()" x-show="open" @mouseenter="stay()" @mouseleave="wait()" @focusin="stay()" @keydown.escape="hide()"
+                     x-transition:enter="toast-enter" x-transition:enter-start="toast-from" x-transition:leave="toast-leave" x-transition:leave-end="toast-from">
+                    <span class="toast-icon"><x-icon name="{{ $icon }}" class="w-[18px] h-[18px]" /></span>
+                    <p class="toast-text">{{ __(session($key), $replace) }}</p>
+                    <button type="button" class="toast-close" @click="hide()" aria-label="{{ __('Close') }}"><x-icon name="x" class="w-4 h-4" /></button>
+                    @if ($kind === 'success')<span class="toast-timer" aria-hidden="true"></span>@endif
+                </div>
+            @endif
+        @endforeach
     </div>
 @endif
 {{-- Form problems: one summary above the page, a link to each field (resources/js/forms.js marks the fields). --}}
