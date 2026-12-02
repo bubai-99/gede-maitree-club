@@ -514,6 +514,24 @@ Code: `App\Meetings\MinuteBook`, `App\Http\Controllers\Admin\MeetingController`,
 pulling this change run `php artisan migrate` and `php artisan db:seed --class=RoleSeeder` (adds
 `meetings.manage`).
 
+## Families (console → Families, permission `members.manage`: Treasurer and Admin)
+
+The membership register by hand (`App\Members\FamilyRegister`, `Admin\FamilyController`):
+
+- **List:** search by family number, name (head or any member) or mobile; filter by status and lane; members,
+  dues outstanding and whether anyone can sign in.
+- **Add a family:** the next free number is suggested (MC- and one more than the highest), the head's details
+  (the head is member `MC-0125-1`), the rest of the household, and optionally a sign-in account for the head.
+  On a membership application (Enquiries → *Membership application*) *Make a family from this* fills the form
+  from it and marks the application handled when the family is saved.
+- **Family page:** change details and status (active / lapsed / left / pending; only active families get dues
+  and can vote), add, change or remove members, make someone the head (the head cannot be removed before
+  that), links to the family's dues and Collect payment.
+- **Sign-in accounts:** make one for any mobile number not already used, or give a member who lost their
+  password a new temporary one (their other devices are signed out; never a committee account). A temporary
+  password is shown once on the family page, to print or tell them; members change it in *Family & profile*.
+- Families are never deleted: dues and receipts stay. Every change is in the audit log.
+
 ## Data import (console → Data import, permission `data.import`: the Secretary)
 
 How the club's existing registers get into the app, before going live:
@@ -636,8 +654,7 @@ VAPID_SUBJECT=mailto:<club email>
 
 ## Not built yet
 
-These are later milestones in [PLAN.md](PLAN.md): deployment (and, in the console, adding or editing a single
-family by hand: today families come from Data import and the sample data). Also left for later:
+These are later milestones in [PLAN.md](PLAN.md): deployment and backups. Also left for later:
 
 - one-time codes by SMS (only the log driver exists until the club has a DLT-registered sender);
 - the committee's second sign-in step shown in the prototype;

@@ -176,6 +176,22 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'committee'])->group
     Route::get('/', Admin\DashboardController::class)->name('dashboard');
     Route::post('/logout', [CommitteeLoginController::class, 'destroy'])->name('logout');
 
+    // Families: the membership register by hand (FamilyPolicy: members.manage)
+    Route::controller(Admin\FamilyController::class)->prefix('families')->name('families.')->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::get('/new', 'create')->name('create');
+        Route::post('/', 'store')->name('store');
+        Route::get('/{family}', 'show')->name('show');
+        Route::get('/{family}/edit', 'edit')->name('edit');
+        Route::put('/{family}', 'update')->name('update');
+        Route::post('/{family}/members', 'storeMember')->name('members.store');
+        Route::put('/{family}/members/{member}', 'updateMember')->scopeBindings()->name('members.update');
+        Route::delete('/{family}/members/{member}', 'destroyMember')->scopeBindings()->name('members.destroy');
+        Route::post('/{family}/accounts', 'storeAccount')->middleware('throttle:10,1')->name('accounts.store');
+        // The account is checked against the family in FamilyRegister::resetPassword.
+        Route::post('/{family}/accounts/{account}/password', 'resetPassword')->middleware('throttle:10,1')->name('accounts.reset');
+    });
+
     // Data import: existing registers from spreadsheets, and opening balances (data.import)
     Route::controller(Admin\DataImportController::class)->prefix('import')->name('import.')->group(function () {
         Route::get('/', 'index')->name('index');

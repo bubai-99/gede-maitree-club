@@ -40,7 +40,7 @@ class TranslationsTest extends TestCase
             // Enum labels: self::Case => 'English label'
             "/self::\\w+\\s*=>\\s*'((?:[^'\\\\]|\\\\.)*)'/",
             // Payment, registration, gate, chanda, catering and nursery messages shown to people (translated where they are displayed)
-            "/(?:Payment|Registration|Gate|Chanda|Catering|Nursery|Vote|Meeting)Exception\\(\\s*'((?:[^'\\\\]|\\\\.)*)'/",
+            "/(?:Payment|Registration|Gate|Chanda|Catering|Nursery|Vote|Meeting|Member)Exception\\(\\s*'((?:[^'\\\\]|\\\\.)*)'/",
             // Data import row messages: $this->say('English')
             "/->say\\(\\s*'((?:[^'\\\\]|\\\\.)*)'/",
             // Not enough money in a book (Khata::ensureFunds)

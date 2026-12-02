@@ -64,6 +64,7 @@ final class Navigation
             ['route' => 'admin.dashboard', 'icon' => 'layout-dashboard', 'label' => 'Today', 'ability' => 'console.view'],
         ]],
         ['group' => 'Members', 'items' => [
+            ['route' => 'admin.families.index', 'icon' => 'users', 'label' => 'Families', 'ability' => 'members.manage'],
             ['route' => 'admin.enquiries.index', 'icon' => 'user-check', 'label' => 'Enquiries', 'ability' => 'enquiries.open', 'badge' => 'enquiries'],
             ['route' => 'admin.collect', 'icon' => 'hand-coins', 'label' => 'Collect payment', 'ability' => 'fees.manage'],
             ['route' => 'admin.dues.index', 'icon' => 'bell-ring', 'label' => 'Dues & reminders', 'ability' => 'fees.manage', 'badge' => 'dues'],
