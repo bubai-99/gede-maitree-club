@@ -265,7 +265,8 @@ class SampleAccountsSeeder extends Seeder
             $rows[] = [$club, $day(8), LedgerType::Expense, LedgerAccount::Bank, LedgerHead::Electricity, 1870, 'CESC bill · Sample'];
             $rows[] = [$club, $day(12), LedgerType::Expense, LedgerAccount::Cash, LedgerHead::Stationery, 240, 'Receipt book and register · Sample'];
             $rows[] = [$club, $day(20), LedgerType::Deposit, LedgerAccount::Bank, LedgerHead::CashTransfer, 8000, 'SBI deposit slip · Sample'];
-            $rows[] = [$catering, $day(6), LedgerType::Income, LedgerAccount::Bank, LedgerHead::CateringIncome, 37200, 'Final bill, wedding order · Sample'];
+            $rows[] = [$catering, $day(3), LedgerType::Income, LedgerAccount::Cash, LedgerHead::CateringIncome, 25000, 'Advance in cash, wedding order · Sample'];
+            $rows[] = [$catering, $day(6), LedgerType::Income, LedgerAccount::Bank, LedgerHead::CateringIncome, 12200, 'Final bill, wedding order · Sample'];
             $rows[] = [$catering, $day(7), LedgerType::Expense, LedgerAccount::Cash, LedgerHead::Groceries, 14650, 'Koley Market · Sample'];
             $rows[] = [$catering, $day(9), LedgerType::Expense, LedgerAccount::Cash, LedgerHead::Wages, 9600, 'Serving team, 12 people · Sample'];
             $rows[] = [$nursery, $day(10), LedgerType::Income, LedgerAccount::Cash, LedgerHead::NurserySales, 4120, 'Counter sales · Sample'];

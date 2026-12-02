@@ -40,6 +40,14 @@ return [
         'driver' => env('OTP_DRIVER', 'log'),
     ],
 
+    // Web push notifications (VAPID). Make the keys once with `php artisan push:keys`. While a key
+    // is blank, the "Turn on notifications" button is hidden and nothing is sent.
+    'webpush' => [
+        'public_key' => env('VAPID_PUBLIC_KEY'),
+        'private_key' => env('VAPID_PRIVATE_KEY'),
+        'subject' => env('VAPID_SUBJECT', env('APP_URL')),
+    ],
+
     // Online payments with Razorpay Standard Checkout. While the key ID or secret is blank the
     // member app falls back to UPI to the club's own UPI ID, confirmed by the treasurer.
     // The key ID is public (it goes to the browser); the key secret and webhook secret never do.

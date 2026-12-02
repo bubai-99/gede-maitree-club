@@ -17,6 +17,7 @@ use App\Models\CateringPayment;
 use App\Models\CateringRosterEntry;
 use App\Models\Enquiry;
 use App\Models\User;
+use App\Rules\UtrNotUsed;
 use App\Support\FormOptions;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -142,7 +143,7 @@ class CateringOrderController extends Controller
             'kind' => ['required', Rule::in([CateringPaymentKind::Advance->value, CateringPaymentKind::Part->value, CateringPaymentKind::Final->value])],
             'amount' => ['required', 'integer', 'min:1', 'max:10000000'],
             'mode' => ['required', Rule::in([PaymentMode::Cash->value, PaymentMode::Upi->value])],
-            'upi_ref' => ['nullable', 'required_if:mode,upi', 'string', 'regex:/^[A-Za-z0-9]{6,40}$/'],
+            'upi_ref' => ['nullable', 'required_if:mode,upi', 'string', 'regex:/^[A-Za-z0-9]{6,40}$/', new UtrNotUsed],
             'note' => ['nullable', 'string', 'max:200'],
         ]);
 

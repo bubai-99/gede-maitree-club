@@ -118,6 +118,17 @@ class LedgerEntry extends Model implements HasMedia
     }
 
     /**
+     * The line of a numbered receipt (dues payment, chanda, catering payment, nursery sale).
+     * It is put right by cancelling that receipt, never by reversing the line alone:
+     * otherwise the receipt would still say "paid" while its money is gone from the book.
+     */
+    public function isReceiptLine(): bool
+    {
+        return in_array($this->source_type, [Payment::class, ChandaEntry::class, CateringPayment::class, NurserySale::class], true)
+            && $this->reverses_id === null;
+    }
+
+    /**
      * Change to the book's balance (income +, expense −, transfers 0).
      */
     public function balanceEffect(): int

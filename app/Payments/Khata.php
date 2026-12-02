@@ -26,6 +26,8 @@ class Khata
     public function record(Book $book, array $data, User $by, ?UploadedFile $bill = null, ?Model $source = null): LedgerEntry
     {
         return DB::transaction(function () use ($book, $data, $by, $bill, $source): LedgerEntry {
+            $this->ensureFunds($book, $data['type'], $data['account'], $data['amount']);
+
             $entry = new LedgerEntry([
                 'book_id' => $book->id,
                 'event_id' => $data['event_id'] ?? null,
@@ -53,6 +55,41 @@ class Khata
 
             return $entry;
         });
+    }
+
+    /**
+     * Money cannot leave a box that is empty: a cash khoroch or a deposit needs that much cash
+     * in hand in the book, a bank khoroch or a withdrawal needs that much in the bank.
+     *
+     * @throws NotEnoughMoney
+     */
+    public function ensureFunds(Book $book, LedgerType $type, LedgerAccount $account, int $amount): void
+    {
+        $from = match ($type) {
+            LedgerType::Deposit => LedgerAccount::Cash,
+            LedgerType::Withdrawal => LedgerAccount::Bank,
+            LedgerType::Expense => $account,
+            default => null,
+        };
+
+        if ($from === null) {
+            return;
+        }
+
+        // Lock the book row so two khoroch entries at the same moment cannot both pass the check.
+        Book::query()->whereKey($book->id)->lockForUpdate()->first();
+
+        $position = $this->position($book);
+        $available = $from === LedgerAccount::Cash ? $position['cash'] : $position['bank'];
+
+        if ($amount > $available) {
+            throw new NotEnoughMoney(
+                $from === LedgerAccount::Cash
+                    ? 'Only :amount cash in hand in this book. Record the joma or a withdrawal from the bank first, or choose Bank.'
+                    : 'Only :amount in the bank in this book. Record the joma or a deposit first, or choose Cash.',
+                ['amount' => rupees(max(0, $available))],
+            );
+        }
     }
 
     /**
@@ -139,6 +176,7 @@ class Khata
             ->when($book, fn ($q) => $q->where('book_id', $book?->id))
             ->whereBetween('entry_date', [$from->toDateString(), $to->toDateString()])
             ->whereIn('type', [LedgerType::Income->value, LedgerType::Expense->value])
+            ->where('head', '!=', LedgerHead::OpeningBalance->value) // not this month's joma
             ->groupBy('type')
             ->selectRaw('type, SUM('.LedgerEntry::SIGNED_AMOUNT.') AS total')
             ->toBase()

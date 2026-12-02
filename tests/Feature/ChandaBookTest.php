@@ -245,12 +245,13 @@ class ChandaBookTest extends TestCase
     {
         $treasurer = $this->user(Role::Treasurer);
         $this->actingAs($treasurer)->get('/admin/khata/create')->assertOk()->assertSee('For event (optional)');
+        $opening = $this->openingJoma(BookCode::Club, LedgerAccount::Cash, 5000);
 
         $this->actingAs($treasurer)->post('/admin/khata', [
             'book' => 'club', 'type' => 'expense', 'head' => 'puja_expenses', 'account' => 'cash', 'amount' => 1200,
             'entry_date' => now()->toDateString(), 'note' => 'Sample flowers', 'event_id' => $this->event->id,
         ])->assertRedirect();
 
-        $this->assertSame($this->event->id, LedgerEntry::query()->sole()->event_id);
+        $this->assertSame($this->event->id, LedgerEntry::query()->whereKeyNot($opening->id)->sole()->event_id);
     }
 }

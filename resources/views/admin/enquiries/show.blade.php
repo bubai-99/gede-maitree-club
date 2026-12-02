@@ -31,6 +31,11 @@
         </dl>
 
         <div class="mt-6 flex flex-wrap items-center gap-3">
+            @if ($enquiry->kind === \App\Enums\EnquiryKind::Join && ! $enquiry->handled_at)
+                @can('members.manage')
+                    <a href="{{ route('admin.families.create', ['enquiry' => $enquiry->id]) }}" class="btn btn-primary"><x-icon name="user-plus" />{{ __('Make a family from this') }}</a>
+                @endcan
+            @endif
             @if ($enquiry->handled_at)
                 <p class="text-tulsi">{{ __('Handled :when', ['when' => local_date($enquiry->handled_at, 'j M, g:i a')]) }}@if ($enquiry->handler) · {{ $enquiry->handler->name }}@endif</p>
             @endif

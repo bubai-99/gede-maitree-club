@@ -297,6 +297,7 @@ class FeesConsoleTest extends TestCase
         $this->get('/admin/khata?book=club')->assertSessionHasErrors('book');
         $this->get('/admin/reports')->assertForbidden();
         $this->get('/admin/collect')->assertForbidden();
+        $this->openingJoma(BookCode::Catering, LedgerAccount::Cash, 5000);
 
         $this->post('/admin/khata', [
             'book' => 'catering', 'type' => 'expense', 'head' => 'groceries', 'account' => 'cash',
@@ -308,13 +309,31 @@ class FeesConsoleTest extends TestCase
             'amount' => 100, 'entry_date' => now()->toDateString(),
         ])->assertForbidden();
 
+        $this->assertSame(2, LedgerEntry::query()->count());
+    }
+
+    public function test_khoroch_cannot_take_cash_or_bank_below_zero(): void
+    {
+        $this->as(Role::Treasurer);
+        $this->openingJoma(BookCode::Club, LedgerAccount::Cash, 1000);
+        $entry = ['book' => 'club', 'type' => 'expense', 'head' => 'repairs', 'account' => 'cash', 'entry_date' => now()->toDateString()];
+
+        $this->from('/admin/khata/create')->post('/admin/khata', [...$entry, 'amount' => 1500])
+            ->assertRedirect('/admin/khata/create')->assertSessionHasErrors('amount');
+        $this->post('/admin/khata', ['book' => 'club', 'type' => 'deposit', 'account' => 'bank', 'amount' => 1001, 'entry_date' => now()->toDateString()])
+            ->assertSessionHasErrors('amount');
+        $this->post('/admin/khata', [...$entry, 'account' => 'bank', 'amount' => 1])->assertSessionHasErrors('amount');
         $this->assertSame(1, LedgerEntry::query()->count());
+
+        $this->post('/admin/khata', [...$entry, 'amount' => 1000])->assertSessionHasNoErrors();
+        $this->assertSame(0, app(Khata::class)->position(Book::forCode(BookCode::Club))['cash']);
     }
 
     public function test_reports_show_collections_and_income_by_head_with_csv(): void
     {
         $this->as(Role::Treasurer);
         $this->post('/admin/collect', ['family_id' => $this->family->id, 'months' => 3, 'mode' => 'cash']);
+        $this->openingJoma(BookCode::Club, LedgerAccount::Bank, 5000);
         app(Khata::class)->record(Book::forCode(BookCode::Club), [
             'type' => LedgerType::Expense, 'head' => LedgerHead::Electricity, 'account' => LedgerAccount::Bank,
             'amount' => 1870, 'entry_date' => now()->toDateString(), 'note' => null,

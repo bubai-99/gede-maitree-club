@@ -36,6 +36,8 @@ final class Navigation
         ['group' => 'Club', 'items' => [
             ['route' => 'member.events.index', 'icon' => 'calendar-days', 'label' => 'Events & passes'],
             ['route' => 'member.notices.index', 'icon' => 'megaphone', 'label' => 'Notices'],
+            ['route' => 'member.meetings.index', 'icon' => 'users', 'label' => 'Meetings & minutes'],
+            ['route' => 'member.polls.index', 'icon' => 'vote', 'label' => 'Voting'],
         ]],
         ['group' => 'Account', 'items' => [
             ['route' => 'member.profile', 'icon' => 'users', 'label' => 'Family & profile'],
@@ -62,7 +64,8 @@ final class Navigation
             ['route' => 'admin.dashboard', 'icon' => 'layout-dashboard', 'label' => 'Today', 'ability' => 'console.view'],
         ]],
         ['group' => 'Members', 'items' => [
-            ['route' => 'admin.enquiries.index', 'icon' => 'user-check', 'label' => 'Enquiries', 'ability' => 'console.view', 'badge' => 'enquiries'],
+            ['route' => 'admin.families.index', 'icon' => 'users', 'label' => 'Families', 'ability' => 'members.manage'],
+            ['route' => 'admin.enquiries.index', 'icon' => 'user-check', 'label' => 'Enquiries', 'ability' => 'enquiries.open', 'badge' => 'enquiries'],
             ['route' => 'admin.collect', 'icon' => 'hand-coins', 'label' => 'Collect payment', 'ability' => 'fees.manage'],
             ['route' => 'admin.dues.index', 'icon' => 'bell-ring', 'label' => 'Dues & reminders', 'ability' => 'fees.manage', 'badge' => 'dues'],
         ]],
@@ -84,7 +87,10 @@ final class Navigation
             ['route' => 'admin.events.index', 'icon' => 'calendar-days', 'label' => 'Events', 'ability' => 'website.view'],
             ['route' => 'admin.scan', 'icon' => 'scan-line', 'label' => 'Gate scanner', 'ability' => 'passes.scan'],
             ['route' => 'admin.panjika.index', 'icon' => 'moon-star', 'label' => 'Panjika', 'ability' => 'website.view'],
-            ['route' => 'admin.notices.index', 'icon' => 'megaphone', 'label' => 'Notices & meetings', 'ability' => 'website.view'],
+            ['route' => 'admin.notices.index', 'icon' => 'megaphone', 'label' => 'Notices', 'ability' => 'website.view'],
+            ['route' => 'admin.meetings.index', 'icon' => 'users', 'label' => 'Meetings & minutes', 'ability' => 'console.view'],
+            ['route' => 'admin.notify.create', 'icon' => 'bell-ring', 'label' => 'Send a notification', 'ability' => 'notifications.send'],
+            ['route' => 'admin.polls.index', 'icon' => 'vote', 'label' => 'AGM voting', 'ability' => 'console.view'],
             ['route' => 'admin.news.index', 'icon' => 'newspaper', 'label' => 'News', 'ability' => 'website.view', 'also' => 'admin.news-categories.*'],
             ['route' => 'admin.reviews.index', 'icon' => 'star', 'label' => 'Reviews', 'ability' => 'website.view'],
             ['route' => 'admin.website', 'icon' => 'globe', 'label' => 'Website', 'ability' => 'website.view', 'also' => 'admin.pages.*'],
@@ -93,6 +99,7 @@ final class Navigation
         ['group' => 'Admin', 'items' => [
             ['route' => 'admin.reports.index', 'icon' => 'chart-column', 'label' => 'Reports', 'ability' => 'reports.open'],
             ['route' => 'admin.activity', 'icon' => 'history', 'label' => 'Audit log', 'ability' => 'activity.view'],
+            ['route' => 'admin.import.index', 'icon' => 'upload', 'label' => 'Data import', 'ability' => 'data.import'],
             ['route' => 'admin.settings.edit', 'icon' => 'settings', 'label' => 'Settings', 'ability' => 'website.view'],
         ]],
     ];
@@ -151,7 +158,7 @@ final class Navigation
     public static function badge(string $key): int
     {
         return match ($key) {
-            'enquiries' => Enquiry::query()->open()->count(),
+            'enquiries' => ($user = auth()->user()) instanceof User ? Enquiry::query()->visibleTo($user)->open()->count() : 0,
             'dues' => Due::query()->where('status', DueStatus::Due->value)->distinct()->count('family_id'),
             'payments' => Payment::query()->where('status', PaymentStatus::AwaitingConfirmation->value)->count(),
             // New catering enquiries: on the board but not yet quoted, or from the website and not yet on the board.

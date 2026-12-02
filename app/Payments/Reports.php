@@ -78,6 +78,7 @@ final class Reports
         $rows = LedgerEntry::query()
             ->whereIn('book_id', $bookIds)
             ->whereIn('type', [LedgerType::Income->value, LedgerType::Expense->value])
+            ->where('head', '!=', LedgerHead::OpeningBalance->value)
             ->whereBetween('entry_date', [$from->toDateString(), $to->toDateString()])
             ->groupBy('book_id', 'type', 'head')
             ->selectRaw('book_id, type, head, SUM('.LedgerEntry::SIGNED_AMOUNT.') AS total')

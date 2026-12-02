@@ -14,6 +14,7 @@ use App\Models\Due;
 use App\Models\Family;
 use App\Models\Payment;
 use App\Models\User;
+use App\Push\ClubNotifications;
 use App\Support\ReceiptNumbers;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Carbon;
@@ -114,6 +115,8 @@ class PaymentService
                     ->event('submitted')
                     ->log("UPI payment sent for confirmation by {$locked->family->family_no}");
 
+                app(ClubNotifications::class)->upiWaiting($locked);
+
                 return $locked;
             });
         } catch (UniqueConstraintViolationException) {
@@ -166,6 +169,9 @@ class PaymentService
                 ->withProperties(['receipt' => $locked->receipt_no, 'amount' => $locked->amount, 'mode' => $locked->mode->value])
                 ->event('confirmed')
                 ->log("Payment recorded: ₹{$locked->amount} from {$locked->family->family_no}, receipt {$locked->receipt_no}");
+
+            // Sent after the commit (Notifier), so a rolled-back confirmation never notifies.
+            app(ClubNotifications::class)->paymentConfirmed($locked);
 
             return $locked;
         });
@@ -253,6 +259,8 @@ class PaymentService
                 ->withProperties(['utr' => $locked->upi_ref, 'reason' => $reason])
                 ->event('rejected')
                 ->log("UPI payment rejected for {$locked->family->family_no}: {$reason}");
+
+            app(ClubNotifications::class)->paymentRejected($locked);
 
             return $locked;
         });

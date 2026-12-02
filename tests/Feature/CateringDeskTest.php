@@ -6,6 +6,7 @@ use App\Catering\CateringDesk;
 use App\Enums\BookCode;
 use App\Enums\CateringOrderStatus;
 use App\Enums\EnquiryKind;
+use App\Enums\LedgerAccount;
 use App\Enums\LedgerHead;
 use App\Enums\LedgerType;
 use App\Enums\Role;
@@ -125,6 +126,9 @@ class CateringDeskTest extends TestCase
             $this->actingAs($this->incharge)->post("/admin/catering/{$order->id}/team", ['server_name' => $name, 'wage' => 500, 'is_leader' => $i === 0 ? '1' : '0'])->assertRedirect();
         }
         $this->assertSame(1, $order->roster()->where('is_leader', true)->count());
+
+        // Cash in the catering box from an earlier order, so the wages can be paid in cash.
+        $this->openingJoma(BookCode::Catering, LedgerAccount::Cash, 5000);
 
         // Wages only after serving.
         $this->actingAs($this->incharge)->post("/admin/catering/{$order->id}/wages", ['account' => 'cash'])->assertSessionHas('error');

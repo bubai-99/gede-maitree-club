@@ -8,6 +8,7 @@ use App\Models\ChandaEntry;
 use App\Models\Event;
 use App\Models\User;
 use App\Passes\GateKeeper;
+use App\Rules\UtrNotUsed;
 use Carbon\CarbonInterface;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Carbon;
@@ -46,7 +47,7 @@ class ChandaEntryRequest extends FormRequest
             'show_name' => ['sometimes', 'boolean'],
             'amount' => ['required', 'integer', 'min:1', 'max:10000000'],
             'mode' => ['required', Rule::enum(ChandaMode::class)],
-            'upi_ref' => ['nullable', 'required_if:mode,upi', 'string', 'regex:/^[A-Za-z0-9]{6,40}$/'],
+            'upi_ref' => ['nullable', 'required_if:mode,upi', 'string', 'regex:/^[A-Za-z0-9]{6,40}$/', new UtrNotUsed],
             'received_on' => ['nullable', 'date', 'before_or_equal:today', 'after:2014-01-01'],
             'collected_by' => ['nullable', 'integer', Rule::exists('users', 'id')->where('is_committee', true)],
         ];

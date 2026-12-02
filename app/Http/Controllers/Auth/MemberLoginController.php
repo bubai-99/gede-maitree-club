@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\PushSubscriptionController;
 use App\Http\Requests\Auth\LoginRequest;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
@@ -46,9 +47,17 @@ class MemberLoginController extends Controller
     /**
      * Start a fresh session for the signed-in user (prevents session fixation).
      */
+    /**
+     * Session flag: this sign-in used a one-time code, not a password. Enough for the member
+     * app, never for the committee console.
+     */
+    public const BY_CODE = 'signed_in_by_code';
+
     public static function signedIn(Request $request, User $user, string $home): RedirectResponse
     {
         $request->session()->regenerate();
+        // A password sign-in replaces an earlier sign-in by code (see EnsureCommittee).
+        $request->session()->forget(self::BY_CODE);
 
         $user->forceFill(['last_login_at' => now()])->save();
 
@@ -61,6 +70,7 @@ class MemberLoginController extends Controller
 
     private function signOut(Request $request): void
     {
+        PushSubscriptionController::forgetThisBrowser($request);
         Auth::guard('web')->logout();
 
         $request->session()->invalidate();

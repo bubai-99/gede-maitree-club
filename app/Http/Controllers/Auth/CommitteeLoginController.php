@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\PushSubscriptionController;
 use App\Http\Requests\Auth\LoginRequest;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
@@ -20,7 +21,7 @@ class CommitteeLoginController extends Controller
     {
         $user = $request->user();
 
-        if ($user instanceof User && $user->isCommitteeMember()) {
+        if ($user instanceof User && $user->isCommitteeMember() && $request->session()->get(MemberLoginController::BY_CODE) !== true) {
             return redirect()->route('admin.dashboard');
         }
 
@@ -52,6 +53,7 @@ class CommitteeLoginController extends Controller
 
     private function signOut(Request $request): void
     {
+        PushSubscriptionController::forgetThisBrowser($request);
         Auth::guard('web')->logout();
 
         $request->session()->invalidate();

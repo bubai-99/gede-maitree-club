@@ -45,6 +45,26 @@ CREATE DATABASE gede_maitree OWNER gmc;
 CREATE DATABASE gede_maitree_testing OWNER gmc;
 ```
 
+### Local setup with DDEV (`https://club-dev.ddev.site`)
+
+The development copy runs in [DDEV](https://ddev.com) as the project `club-dev` (PHP 8.4, PostgreSQL 17,
+Node 20; config in `.ddev/config.yaml`):
+
+```bash
+ddev config --project-name=club-dev --project-type=laravel --docroot=public --php-version=8.4 --database=postgres:17 --nodejs-version=20
+ddev start
+cp .env.example .env    # APP_URL=https://club-dev.ddev.site, DB_HOST=db, DB_DATABASE/USERNAME/PASSWORD=db
+ddev composer install && ddev npm install
+ddev artisan key:generate
+ddev artisan migrate --seed && ddev artisan storage:link
+ddev npm run build      # or ddev npm run dev while working on the front end
+```
+
+For the tests, create the test database once
+(`ddev exec -s db 'psql -U db -d db -c "CREATE DATABASE gede_maitree_testing OWNER db;"'`) and put
+`DB_HOST=db`, `DB_USERNAME=db`, `DB_PASSWORD=db` and the `APP_KEY` from `.env` in `.env.testing`; then
+`ddev artisan test`.
+
 ## Tests and checks
 
 Tests run against the PostgreSQL database `gede_maitree_testing` (see `phpunit.xml`). Put the
@@ -98,14 +118,26 @@ committee role. The `member` and `committee` middleware keep the two apart: memb
 the console and committee-only accounts are sent from the member app to the console. Someone who
 is both can use both.
 
-- Five wrong passwords in a minute (per login and address) throttle the form; ten wrong passwords
-  for one login lock it for 15 minutes. Sessions are regenerated on sign-in and invalidated on
-  sign-out; every form has a CSRF token.
+- Wrong passwords (`LoginRequest`), built so that a stranger cannot lock the real person out:
+  five a minute for a login from one address throttle the form, and ten lock that login **from that
+  address** for 15 minutes; one address gets at most 30 wrong passwords an hour across all logins;
+  50 wrong passwords an hour for one login from anywhere lock it, except on a device that has signed
+  in to it before (an encrypted `gmc_known` cookie), so the owner's phone still gets in. Sessions are
+  regenerated on sign-in and invalidated on sign-out; every form has a CSRF token.
 - Forgotten passwords: `/forgot-password` emails a reset link. The mail driver is `log` until the
   club has an email account, so the link is written to `storage/logs/laravel.log`.
+- Setting a new password from a reset link signs that account out on every other device.
 - One-time codes: `App\Contracts\OtpSender` with a log-only driver (`OTP_DRIVER=log`) that writes
   the code to the log. Real SMS in India needs a DLT-registered sender and template; add a driver
-  for the chosen SMS provider when the club has one.
+  for the chosen SMS provider when the club has one. With the log driver, sign-in by code is
+  **switched off in production** (`OneTimeCodes::available()`): the tab is hidden and the routes
+  answer 404, because codes in a log file must never be how a live site signs people in.
+- A code is valid for 10 minutes from when it was sent (wrong tries do not extend it), has five tries
+  (counted atomically before the check, so parallel guesses cannot each get a free try), and a phone
+  number gets at most ten wrong codes a day across all codes: asking for a new code does not reset that.
+- **A one-time code opens the member app only.** A committee member who is also in a family and signed
+  in with a code is treated as not signed in to the console (`EnsureCommittee`); they sign in there
+  with their password. A stolen SMS code can never open the books.
 
 ### Roles
 
@@ -212,6 +244,16 @@ configuration (`App\Payments\PaymentGateway`):
   "Open UPI app" button on phones. The member types the 12-digit UTR (unique among live payments, also
   enforced by a partial unique index); the treasurer confirms or rejects it in the console.
 
+**One UTR, one book.** A bank credit can be counted only once across all books: a UPI reference already on
+a live dues payment, a chanda receipt (sponsors included), a catering payment or a nursery sale is refused
+everywhere else (`App\Payments\UtrRegistry`, rule `App\Rules\UtrNotUsed`; cancelled and rejected lines do
+not hold their reference). The bank-statement import never auto-confirms a dues payment whose UTR is
+already counted in another book; it lists the line for checking by hand.
+
+**The club's UPI ID** (Settings → club details, used when `CLUB_UPI_ID` is blank) can be changed only by
+someone who manages fees (Treasurer, Admin). The Website editor sees it but cannot change where members
+pay. Setting `CLUB_UPI_ID` in `.env` on the server fixes it for everyone.
+
 The statement (`/app/dues`) shows a financial year month by month (paid, due, checking, waived,
 upcoming), and receipts have a printable page (print styles hide the app around it; "Save as PDF" in
 the browser's print dialog keeps a copy).
@@ -262,6 +304,13 @@ processing fails the answer is 500 and Razorpay retries.
   hand-written entries (book, joma or khoroch or a cash deposit/withdrawal, head, cash or bank, note and an
   optional bill photo kept on the private disk), and reversals with a note (entries are never edited or
   deleted). The catering and nursery in-charges see their own book and write their own entries in it.
+  - **No negative cash or bank.** A khoroch or deposit cannot take a book's cash in hand below zero, and a
+    bank khoroch or withdrawal cannot take its bank below zero (`Khata::ensureFunds`, for every path that
+    spends: khata form, catering expenses and wages, nursery stock). The form says how much is there and
+    suggests recording the missing joma or a withdrawal first. Each book is checked on its own.
+  - **Receipt lines are not reversed on their own.** A khata line that belongs to a numbered receipt (dues
+    payment, chanda, catering payment, nursery sale) shows *From a receipt* instead of *Reverse*: cancel the
+    receipt, so the receipt and the khata always agree. This applies to the Admin too.
 - **Cash & bank** (`/admin/cash`): cash and bank of each book as the khata says, recent deposits, and UPI
   money still waiting to be matched.
 - **Reports** (`/admin/reports`): subscriptions collected month by month (receipts, cash, UPI, online)
@@ -417,11 +466,195 @@ printed; use *Forgot password* to try a volunteer's view), the Saraswati Puja dr
 from "Sample donor" names, three sponsors, one handover and two sample puja expenses, and registrations with
 passes for the sample events that need a pass.
 
+## AGM voting (console → AGM voting, member app → Voting)
+
+One vote per **active** member family, secret ballot.
+
+- **Opening a poll** (`/admin/voting/new`, permission `polls.manage`: the Secretary/Admin): question and
+  optional details in English and Bengali, two to eight choices, when voting opens (empty = now) and
+  closes. Once anyone has voted the poll cannot be edited or deleted, only closed.
+- **The whole committee** can see the polls, the turnout (families voted / active families) and the count.
+  *Close voting now* ends a poll early. Opening, closing and deleting are in the audit log.
+- **Members** see open polls on their home screen ("Your family's vote is waiting") and under *Voting*;
+  they pick one choice and *Cast vote*. Any phone of the family can vote, but only once for the family
+  (unique index on poll and family, so two phones at the same moment cannot both count). Members see the
+  result (votes, percentages, turnout) only when voting has closed.
+- **Secret ballot:** a vote writes a ballot row (this family voted; no choice) and adds one to the option's
+  count in `poll_tallies` (a number; no family, no time). Nothing in the database links a family to its
+  choice, so not even someone with database access can see who voted for what.
+
+Code: `App\Polls\BallotBox`, `App\Http\Controllers\Admin\PollController`,
+`App\Http\Controllers\Member\PollController`, tables `polls`, `poll_ballots`, `poll_tallies`. Sample data
+(`SamplePollsSeeder`): one open poll (the sample member family has not voted) and one closed last year.
+After pulling this change on an existing database run `php artisan migrate` and
+`php artisan db:seed --class=RoleSeeder` (adds the `polls.manage` permission).
+
+## Meetings and minutes (console → Meetings & minutes, member app → Meetings & minutes)
+
+- **Schedule** (`/admin/meetings/new`, permission `meetings.manage`: the Secretary/Admin): committee meeting
+  or AGM, title, date and time, place and agenda in English and Bengali (Markdown: lists, **bold**). A
+  committee meeting can be ticked *Open to members*; the AGM always is. From an upcoming meeting, *Add a
+  poll* opens AGM voting with the meeting chosen (polls show on the meeting page, for the committee and
+  members).
+- **Minutes** (once the meeting has started): committee members present (ticks), the members' head count,
+  minutes and decisions (one per line, shown numbered at the top) in both languages. Saved minutes are a
+  draft that only the committee sees.
+- **Publish:** the minutes become the record and are **locked**. To correct them, *Reopen the minutes* with
+  a reason: the published text and the reason go to the audit log. A meeting that has minutes cannot be
+  cancelled; an upcoming one can, with a reason members see.
+- **Members** see upcoming meetings open to them with the agenda (the next one within 30 days is on their
+  home screen), and past ones only once the minutes are published, with the decisions first. Committee-only
+  meetings never appear in the member app.
+- Everyone on the committee can read every meeting and its minutes (drafts included); only
+  `meetings.manage` writes.
+
+Code: `App\Meetings\MinuteBook`, `App\Http\Controllers\Admin\MeetingController`,
+`App\Http\Controllers\Member\MeetingController`. Sample data (`SampleMeetingsSeeder`): the AGM in 12 days
+(with the open sample poll), a committee meeting with published minutes and one with draft minutes. After
+pulling this change run `php artisan migrate` and `php artisan db:seed --class=RoleSeeder` (adds
+`meetings.manage`).
+
+## Families (console → Families, permission `members.manage`: Treasurer and Admin)
+
+The membership register by hand (`App\Members\FamilyRegister`, `Admin\FamilyController`):
+
+- **List:** search by family number, name (head or any member) or mobile; filter by status and lane; members,
+  dues outstanding and whether anyone can sign in.
+- **Add a family:** the next free number is suggested (MC- and one more than the highest), the head's details
+  (the head is member `MC-0125-1`), the rest of the household, and optionally a sign-in account for the head.
+  On a membership application (Enquiries → *Membership application*) *Make a family from this* fills the form
+  from it and marks the application handled when the family is saved.
+- **Family page:** change details and status (active / lapsed / left / pending; only active families get dues
+  and can vote), add, change or remove members, make someone the head (the head cannot be removed before
+  that), links to the family's dues and Collect payment.
+- **Sign-in accounts:** make one for any mobile number not already used, or give a member who lost their
+  password a new temporary one (their other devices are signed out; never a committee account). A temporary
+  password is shown once on the family page, to print or tell them; members change it in *Family & profile*.
+- Families are never deleted: dues and receipts stay. Every change is in the audit log.
+
+## Data import (console → Data import, permission `data.import`: the Secretary)
+
+How the club's existing registers get into the app, before going live:
+
+1. **Families** (one row per family): `family_no`, `head_name` (required), `head_name_bn`, `phone`, `email`,
+   `address`, `area`, `area_bn`, `status` (active / lapsed / left / pending; blank = active), `joined_on`.
+   The head is added as the family's first member (`MC-0104-1`). Optionally **member sign-in accounts** are
+   made for heads with a mobile number and no account: their temporary passwords are shown **once**, as
+   printable slips, and never stored readable (encrypted in the session until shown).
+2. **Family members** (one row per person): `family_no`, `name` (required), `name_bn`, `relation`,
+   `relation_bn`, `dob`, `phone`, `blood_group` (B+, "b +ve", "B positive" all work), `is_head`, `member_no`
+   (blank = the next number of the family).
+3. **Unpaid months** (old dues): `family_no`, `month` (2026-04, Apr 2026, 04/2026), `amount` (whole rupees).
+   Months already in the app (due, paid or waived) are left as they are; future months are refused.
+4. **Opening balances:** each book's cash in hand and bank on the start date, written as khata lines with the
+   head *Opening balance*. They count in cash and bank (so real khoroch can be written: see *No negative cash*)
+   but are not income: the AGM report and monthly totals leave them out. Set once per book; to correct,
+   reverse the line in the khata and set it again.
+
+Each file: download the template (CSV with the column names), fill it in Excel or Google Sheets, save as CSV
+(UTF-8), upload. Column names are matched loosely ("Family No.", "Mobile" and so on), dates are day first
+(01/04/2019 or 2019-04-01). **Every row is checked and shown first** (new / update / unchanged / error with the
+reason); nothing is saved until *Import*. Rows with errors are skipped. Importing the same file again changes
+nothing, and a blank cell never wipes what the app already has. Uploads stay on the private disk for the
+uploader only and are deleted on import, or after a day if never confirmed (`php artisan imports:clean`,
+scheduled). Every import is in the audit log.
+
+Members and the committee can **change their password** (member app: *Family & profile*; console: *Today*);
+other devices signed in to the account are then signed out.
+
+Code: `App\Import\DataImporter`, `CsvSheet`, `ImportKind`, `OpeningBalances`,
+`App\Http\Controllers\Admin\DataImportController`. After pulling, run `php artisan db:seed --class=RoleSeeder`
+(adds `data.import`).
+
+## Web push notifications
+
+Phones and computers get notifications from the member app and the console, even when the app is closed
+(Web Push with VAPID keys, `minishlink/web-push`; no Firebase account needed).
+
+- **Turning it on:** the *Notifications on this phone* switch on the member app's *Family & profile* page and on
+  the console's *Today* page. Each browser asks once for permission. On iPhone (iOS 16.4+), web push works only
+  in the app added to the home screen; the switch says so. Signing out turns it off on that phone (a shared phone
+  never gets the previous person's messages).
+- **What is sent** (`App\Push\ClubNotifications`), each in the person's own language:
+
+  | When | Who |
+  |---|---|
+  | A notice is published (first time) | all active member families |
+  | A vote opens | all active member families |
+  | An AGM or open meeting is called; its minutes are published | all active member families |
+  | A payment is confirmed (receipt) / a UPI payment is not found | that family only |
+  | A member sends a UPI payment for checking | committee with `fees.manage` (Treasurer, Admin) |
+  | A website form is sent | whoever handles that kind of enquiry |
+  | *Send a notification* (console, `notifications.send`: the Secretary) | all active member families; 5 an hour, audit log |
+
+- **How:** a queued job (`App\Jobs\SendPushMessage`) sends after the database commit, so a change that is rolled
+  back notifies nobody. Browsers that have unsubscribed or expired are removed when the push service says so.
+  Messages are encrypted for each browser; the push service (Google, Mozilla, Apple) cannot read them.
+- **Safety:** a subscription is accepted only for the browsers' real push services (`PushSubscriptionController::PUSH_HOSTS`),
+  so nobody can make the server send requests to an address of their choosing.
+- **Setting up:** `php artisan push:keys` prints a key pair; put `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` and
+  `VAPID_SUBJECT=mailto:<club email>` in `.env` once (new keys later mean everyone turns notifications on again).
+  Without keys the switch is hidden and nothing is sent. A queue worker must run (`php artisan queue:work`; DDEV
+  starts one automatically, see `web_extra_daemons` in `.ddev/config.yaml`; on the server use Supervisor or systemd).
+  Push needs HTTPS (or `localhost` / `127.0.0.1` while developing).
+
+## Security
+
+What protects the site, beyond Laravel's defaults (CSRF tokens, hashed passwords, escaped output):
+
+- Every console route needs a committee sign-in and a role check on the server (`EnsureCommittee`,
+  policies, `Gate::authorize`); every member route checks that the record belongs to the family.
+- Browser headers on every page (`App\Http\Middleware\SecurityHeaders`): no framing by other sites
+  (clickjacking), `nosniff`, a strict referrer policy, camera for this site only, HSTS in production over
+  HTTPS, and `Cache-Control: no-store` on signed-in pages so receipts and books are not kept in shared caches.
+- Money: amounts are always worked out on the server; Razorpay signatures and webhooks are verified;
+  receipt numbers are locked per series; no money record is ever deleted; one UTR is counted in one book only;
+  cash and bank cannot go below zero.
+- Uploads are images only (no SVG), stored with server-made names; member photos and bill photos are on
+  the private disk and served only through controllers that check who is asking.
+- Enquiries from the website forms (names, phones) are shown only to whoever deals with that kind
+  (`EnquiryKind::ability()`): membership applications to `members.manage`, catering to the catering
+  in-charge, volunteers to `events.manage`, chanda pledges to `chanda.manage`, contact/photos/club letter
+  to the website editor; the Admin sees all. Volunteers see none.
+- The service worker (`public/sw.js`) keeps on the phone only what is needed offline: the public website,
+  static files, member home, passes/events, ID cards and notices, and the gate scanner page. Receipts,
+  the statement, paying, voting, the khata, reports, exports and every other console page are never stored.
+- Gate scanner: an offline change (undo, head count, let back in) keeps the phone's time only when it
+  arrives with its scan (within 10 minutes of the scan reaching the server); otherwise the server's clock
+  decides, so an old time cannot undo an admission later. An offline scan may be at most 6 hours old.
+- `composer audit` and `npm audit` should be clean before each release.
+
+### Before going live (production checklist)
+
+In the server's `.env`:
+
+```dotenv
+APP_ENV=production
+APP_DEBUG=false            # never true on a live site: error pages would show secrets
+APP_URL=https://<the club's domain>
+LOG_LEVEL=warning
+SESSION_SECURE_COOKIE=true # cookies only over HTTPS
+SESSION_ENCRYPT=true
+CLUB_UPI_ID=<club>@<bank>  # fixes where members pay
+MAIL_MAILER=smtp           # not log: password-reset links must not sit in a log file
+VAPID_PUBLIC_KEY=...       # php artisan push:keys (once)
+VAPID_PRIVATE_KEY=...
+VAPID_SUBJECT=mailto:<club email>
+```
+
+- Keep a queue worker running (`php artisan queue:work`, under Supervisor or systemd) for notifications, and
+  the scheduler (`* * * * * php artisan schedule:run`) for dues and expiring checkouts.
+
+- Serve over HTTPS only (redirect HTTP), and keep `.env` and `storage/` out of the web root (the web
+  root is `public/`).
+- Keep `OTP_DRIVER=log` only until an SMS provider is added; with it, sign-in by code is off in production.
+- Give each committee member their own account with only the role they need; the Admin role can do
+  everything, so keep it to the Secretary.
+- Daily database backups kept off the server, and a test restore before the AGM.
+
 ## Not built yet
 
-These are later milestones in [PLAN.md](PLAN.md) and have no routes yet: catering orders and roster,
-nursery counter sales and stock, meetings, polls and web push, data import and deployment. Also left for
-later:
+These are later milestones in [PLAN.md](PLAN.md): deployment and backups. Also left for later:
 
 - one-time codes by SMS (only the log driver exists until the club has a DLT-registered sender);
 - the committee's second sign-in step shown in the prototype;

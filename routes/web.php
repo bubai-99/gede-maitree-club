@@ -5,9 +5,11 @@ use App\Http\Controllers\Auth\CommitteeLoginController;
 use App\Http\Controllers\Auth\MemberLoginController;
 use App\Http\Controllers\Auth\NewPasswordController;
 use App\Http\Controllers\Auth\OtpLoginController;
+use App\Http\Controllers\Auth\PasswordController;
 use App\Http\Controllers\Auth\PasswordResetLinkController;
 use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\Member;
+use App\Http\Controllers\PushSubscriptionController;
 use App\Http\Controllers\Site;
 use App\Http\Controllers\Webhooks;
 use Illuminate\Support\Facades\Route;
@@ -99,6 +101,15 @@ Route::middleware('guest')->group(function () {
 // An ID card photo: the family in the member app, or the committee members who manage members (checked in the controller).
 Route::get('/app/members/{member}/photo', [Member\MemberPhotoController::class, 'show'])->middleware('auth')->name('member.photos.show');
 
+// Change password (member app and console).
+Route::put('/account/password', [PasswordController::class, 'update'])->middleware(['auth', 'throttle:6,1'])->name('password.change');
+
+// Web push: a signed-in browser turns notifications on or off (member app and console).
+Route::middleware(['auth', 'throttle:20,1'])->controller(PushSubscriptionController::class)->group(function () {
+    Route::post('/push/subscription', 'store')->name('push.subscribe');
+    Route::delete('/push/subscription', 'destroy')->name('push.unsubscribe');
+});
+
 Route::prefix('app')->name('member.')->middleware(['auth', 'member'])->group(function () {
     Route::get('/', Member\HomeController::class)->name('home');
     Route::post('/logout', [MemberLoginController::class, 'destroy'])->name('logout');
@@ -131,6 +142,17 @@ Route::prefix('app')->name('member.')->middleware(['auth', 'member'])->group(fun
         Route::get('/notices/{notice}', 'notice')->name('notices.show');
     });
 
+    // Meetings open to members: agenda, then published minutes.
+    Route::get('/meetings', [Member\MeetingController::class, 'index'])->name('meetings.index');
+    Route::get('/meetings/{meeting}', [Member\MeetingController::class, 'show'])->name('meetings.show');
+
+    // AGM voting: one secret vote per family (App\Polls\BallotBox).
+    Route::controller(Member\PollController::class)->prefix('voting')->name('polls.')->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::get('/{poll}', 'show')->name('show');
+        Route::post('/{poll}', 'vote')->middleware('throttle:10,1')->name('vote');
+    });
+
     // ID card photos of the family (private: served only to the family and the committee)
     Route::controller(Member\MemberPhotoController::class)->prefix('members/{member}/photo')->name('photos.')->group(function () {
         Route::post('/', 'store')->middleware('throttle:20,1')->name('store');
@@ -153,6 +175,62 @@ Route::prefix('app')->name('member.')->middleware(['auth', 'member'])->group(fun
 Route::prefix('admin')->name('admin.')->middleware(['auth', 'committee'])->group(function () {
     Route::get('/', Admin\DashboardController::class)->name('dashboard');
     Route::post('/logout', [CommitteeLoginController::class, 'destroy'])->name('logout');
+
+    // Families: the membership register by hand (FamilyPolicy: members.manage)
+    Route::controller(Admin\FamilyController::class)->prefix('families')->name('families.')->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::get('/new', 'create')->name('create');
+        Route::post('/', 'store')->name('store');
+        Route::get('/{family}', 'show')->name('show');
+        Route::get('/{family}/edit', 'edit')->name('edit');
+        Route::put('/{family}', 'update')->name('update');
+        Route::post('/{family}/members', 'storeMember')->name('members.store');
+        Route::put('/{family}/members/{member}', 'updateMember')->scopeBindings()->name('members.update');
+        Route::delete('/{family}/members/{member}', 'destroyMember')->scopeBindings()->name('members.destroy');
+        Route::post('/{family}/accounts', 'storeAccount')->middleware('throttle:10,1')->name('accounts.store');
+        // The account is checked against the family in FamilyRegister::resetPassword.
+        Route::post('/{family}/accounts/{account}/password', 'resetPassword')->middleware('throttle:10,1')->name('accounts.reset');
+    });
+
+    // Data import: existing registers from spreadsheets, and opening balances (data.import)
+    Route::controller(Admin\DataImportController::class)->prefix('import')->name('import.')->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::get('/template/{kind}.csv', 'template')->name('template');
+        Route::post('/', 'upload')->middleware('throttle:20,1')->name('upload');
+        Route::get('/accounts', 'accounts')->name('accounts');
+        Route::post('/opening', 'opening')->name('opening');
+        Route::get('/{token}', 'preview')->name('preview');
+        Route::post('/{token}', 'confirm')->name('confirm');
+    });
+
+    // A notification to all members' phones (notifications.send)
+    Route::get('/notify', [Admin\NotifyController::class, 'create'])->name('notify.create');
+    Route::post('/notify', [Admin\NotifyController::class, 'store'])->middleware('throttle:10,1')->name('notify.store');
+
+    // Meetings and minutes (everyone on the committee reads; meetings.manage writes)
+    Route::controller(Admin\MeetingController::class)->prefix('meetings')->name('meetings.')->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::get('/new', 'create')->name('create');
+        Route::post('/', 'store')->name('store');
+        Route::get('/{meeting}', 'show')->name('show');
+        Route::get('/{meeting}/edit', 'edit')->name('edit');
+        Route::put('/{meeting}', 'update')->name('update');
+        Route::get('/{meeting}/minutes', 'minutes')->name('minutes');
+        Route::put('/{meeting}/minutes', 'saveMinutes')->name('minutes.save');
+        Route::post('/{meeting}/publish', 'publish')->name('publish');
+        Route::post('/{meeting}/reopen', 'reopen')->name('reopen');
+        Route::post('/{meeting}/cancel', 'cancel')->name('cancel');
+    });
+
+    // AGM voting (everyone on the committee sees; polls.manage opens and closes)
+    Route::controller(Admin\PollController::class)->prefix('voting')->name('polls.')->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::get('/new', 'create')->name('create');
+        Route::post('/', 'store')->name('store');
+        Route::get('/{poll}', 'show')->name('show');
+        Route::post('/{poll}/close', 'close')->name('close');
+        Route::delete('/{poll}', 'destroy')->name('destroy');
+    });
 
     // Website CMS (policies: everyone on the committee may look; Admin and Website editor may edit)
     Route::get('/website', Admin\WebsiteController::class)->name('website');

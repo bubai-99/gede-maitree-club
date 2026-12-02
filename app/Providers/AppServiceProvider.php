@@ -3,9 +3,11 @@
 namespace App\Providers;
 
 use App\Contracts\OtpSender;
+use App\Contracts\PushSender;
 use App\Models\CateringPackage;
 use App\Models\ChandaEntry;
 use App\Models\CommitteeMember;
+use App\Models\Enquiry;
 use App\Models\Event;
 use App\Models\LedgerEntry;
 use App\Models\NewsCategory;
@@ -18,6 +20,7 @@ use App\Models\User;
 use App\Payments\ManualUpiGateway;
 use App\Payments\PaymentGateway;
 use App\Payments\RazorpayGateway;
+use App\Push\WebPushSender;
 use App\Support\Otp\LogOtpSender;
 use App\Support\PageContent;
 use App\Support\PlantLists;
@@ -59,6 +62,8 @@ class AppServiceProvider extends ServiceProvider
             ? $app->make(RazorpayGateway::class)
             : $app->make(ManualUpiGateway::class));
 
+        $this->app->bind(PushSender::class, WebPushSender::class);
+
         $this->app->bind(OtpSender::class, function (): OtpSender {
             return match (config('services.otp.driver')) {
                 'log' => new LogOtpSender,
@@ -96,6 +101,7 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('khata.open', fn (User $user): bool => $user->can('viewAny', LedgerEntry::class));
         Gate::define('reports.open', fn (User $user): bool => $user->can('viewReports', LedgerEntry::class));
         Gate::define('chanda.open', fn (User $user): bool => $user->can('viewAny', ChandaEntry::class));
+        Gate::define('enquiries.open', fn (User $user): bool => $user->can('viewAny', Enquiry::class));
         Gate::define('panjika.manage', fn (User $user): bool => $user->can('events.manage') || $user->can('website.edit'));
         Gate::define('chanda.cash', fn (User $user): bool => $user->can('receiveCash', ChandaEntry::class));
 

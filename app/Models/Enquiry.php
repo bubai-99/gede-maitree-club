@@ -43,6 +43,17 @@ class Enquiry extends Model
     }
 
     /**
+     * Only the kinds this person deals with (EnquiryKind::ability()).
+     *
+     * @param  Builder<Enquiry>  $query
+     */
+    #[Scope]
+    protected function visibleTo(Builder $query, User $user): void
+    {
+        $query->whereIn('kind', array_map(fn (EnquiryKind $kind): string => $kind->value, EnquiryKind::visibleTo($user)));
+    }
+
+    /**
      * @return BelongsTo<User, $this>
      */
     public function handler(): BelongsTo

@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Http\Controllers\Auth\MemberLoginController;
 use App\Models\User;
 use Closure;
 use Illuminate\Http\Request;
@@ -22,7 +23,9 @@ class EnsureCommittee
 
         // Signed in to the member app (both apps share one sign-in): offer the committee sign-in
         // instead of a bare "Forbidden".
-        if (! $user->isCommitteeMember()) {
+        // Signed in with a one-time code (member app) counts as not signed in to the console:
+        // a stolen SMS code must never open the books.
+        if (! $user->isCommitteeMember() || $request->session()->get(MemberLoginController::BY_CODE) === true) {
             // Opening a page: show the committee sign-in. A form post or the scanner's JSON: refuse.
             abort_unless($request->isMethod('GET') && ! $request->expectsJson(), 403);
 

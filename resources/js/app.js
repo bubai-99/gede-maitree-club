@@ -12,6 +12,7 @@ import { panjikaFill } from './panjika-fill';
 import { forgetThisDevice } from './forget';
 import { enhanceForms } from './forms';
 import { imageLoader } from './images';
+import { pushToggle, stopPushOnThisDevice } from './push';
 
 window.Alpine = Alpine;
 Alpine.plugin(morph);
@@ -21,6 +22,7 @@ Alpine.data('nursery', nursery);
 Alpine.data('siteHeader', siteHeader);
 Alpine.data('noticeBell', noticeBell);
 Alpine.data('panjikaFill', panjikaFill);
+Alpine.data('pushToggle', pushToggle);
 setupInstall(Alpine);
 
 document.addEventListener('alpine:initialized', () => drawIcons());
@@ -54,7 +56,11 @@ if (serviceWorker && 'serviceWorker' in navigator) {
 document.addEventListener('submit', (event) => {
     const form = event.target;
     // getAttribute, not form.action: CMS forms have buttons named "action", which shadow it.
-    if (form instanceof HTMLFormElement && (form.getAttribute('action') ?? '').endsWith('/logout')) forgetThisDevice();
+    if (form instanceof HTMLFormElement && (form.getAttribute('action') ?? '').endsWith('/logout')) {
+        forgetThisDevice();
+        // The browser's own subscription ends here; the server drops it on the next send (gone).
+        stopPushOnThisDevice(null);
+    }
 });
 
 if (document.body?.dataset.signedOut !== undefined) forgetThisDevice();

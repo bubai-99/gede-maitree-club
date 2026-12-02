@@ -112,7 +112,9 @@
                             @endif
                             <td class="text-right" data-no-print>
                                 @can('reverse', $entry)
-                                    @if (! $entry->reversal)
+                                    @if ($entry->isReceiptLine())
+                                        <span class="text-[13px] text-ink-3" title="{{ __('This line belongs to a receipt. Cancel the receipt instead, so the receipt and the khata agree.') }}">{{ __('From a receipt') }}</span>
+                                    @elseif (! $entry->reversal)
                                         <details class="text-left inline-block">
                                             <summary class="cursor-pointer btn btn-ghost btn-sm text-ink-2">{{ __('Reverse') }}</summary>
                                             <form method="POST" action="{{ route('admin.khata.reverse', $entry) }}" class="mt-2 w-56 space-y-2">
