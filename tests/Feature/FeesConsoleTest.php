@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Enums\BookCode;
 use App\Enums\DueStatus;
+use App\Enums\FamilyStatus;
 use App\Enums\LedgerAccount;
 use App\Enums\LedgerHead;
 use App\Enums\LedgerType;
@@ -118,6 +119,29 @@ class FeesConsoleTest extends TestCase
         $this->get('/admin/collect?q=0700')->assertSee('Pradip Saha');
         $this->get('/admin/collect?q=98324')->assertSee('Pradip Saha');
         $this->get('/admin/collect?family='.$this->family->id)->assertSee('clears dues')->assertSee('3 months due');
+    }
+
+    public function test_collect_lists_every_family_to_pick_from(): void
+    {
+        $this->as(Role::Treasurer);
+        Family::factory()->create(['family_no' => 'MC-0990', 'head_name' => 'Gone Away', 'status' => FamilyStatus::Left]);
+
+        // Before a search: the families still with the club, each with its dues and the words to find it by
+        $this->get('/admin/collect')->assertOk()
+            ->assertSee('id="fam-list"', false)
+            ->assertSee('Pradip Saha')->assertSee('MC-0700')
+            ->assertSee('data-phone="'.$this->family->phone.'"', false)
+            ->assertSee('data-due="1"', false)
+            ->assertSee('With dues')
+            ->assertDontSee('Gone Away');
+
+        // A typed search (without scripts) looks at every family, the ones that left too
+        $this->get('/admin/collect?q=Gone')->assertSee('Gone Away');
+
+        // A family picked: the list gives way to the family, with a way back to it
+        $this->get('/admin/collect?family='.$this->family->id)
+            ->assertDontSee('id="fam-list"', false)
+            ->assertSee('Change family');
     }
 
     public function test_cash_entry_takes_the_oldest_months_and_issues_a_receipt_at_once(): void

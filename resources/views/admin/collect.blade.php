@@ -13,28 +13,70 @@
             {{-- 1 · Family --}}
             <section class="paper-card p-5 sm:p-6" aria-labelledby="fam-h">
                 <h2 id="fam-h" class="label">{{ digits(1) }} · {{ __('Family') }}</h2>
-                <form method="GET" action="{{ route('admin.collect') }}" role="search" class="flex gap-2">
-                    <label for="fam-q" class="sr-only">{{ __('Type a name, family no. or phone') }}</label>
-                    <input id="fam-q" name="q" value="{{ $query }}" class="field" placeholder="{{ __('Type a name, family no. or phone') }}" autocomplete="off" @if (! $family) autofocus @endif />
-                    <button class="btn btn-ink shrink-0"><x-icon name="search" /><span class="sr-only sm:not-sr-only">{{ __('Find') }}</span></button>
-                </form>
-                @if ($query !== '')
-                    <ul class="mt-3 rounded-lg border border-rule divide-y divide-rule bg-card overflow-hidden">
-                        @forelse ($matches as $match)
-                            <li><a href="{{ route('admin.collect', ['family' => $match->id, 'q' => $query]) }}" @if ($family?->id === $match->id) aria-current="true" @endif class="px-3 py-2.5 flex items-center gap-2 hover:bg-paper-2 aria-[current=true]:bg-paper-2">
-                                <span class="font-semibold">{{ $match->tr('head_name') }}</span><span class="text-sm text-ink-3 num">{{ $match->family_no }}</span>
-                                <span class="ml-auto text-sm {{ $match->due_total ? 'font-semibold' : 'text-ink-3' }}">{{ $match->due_total ? __(':amount due', ['amount' => rupees((int) $match->due_total)]) : __('paid up') }}</span>
-                            </a></li>
-                        @empty
-                            <li class="px-3 py-3 text-ink-3">{{ __('No family matches') }}</li>
-                        @endforelse
-                    </ul>
+                @if (! $family)
+                    {{-- Every family, narrowed as you type (name in English or Bengali, family no., phone, lane) or to
+                         those with dues; Enter or ↓ picks from the list. Without scripts, Find searches on the server. --}}
+                    <div x-data="{ q: @js($query), dues: false, count: {{ $matches->count() }},
+                            norm(s) { return String(s).toLowerCase().replace(/[০-৯]/g, (d) => '০১২৩৪৫৬৭৮৯'.indexOf(d)).replace(/\s+/g, ' ').trim() },
+                            filter() {
+                                if (!this.list()) return;
+                                const words = this.norm(this.q).split(' ').filter(Boolean);
+                                let n = 0;
+                                this.list().querySelectorAll('[data-find]').forEach((li) => {
+                                    const on = (!this.dues || li.dataset.due === '1') && words.every((w) => li.dataset.find.includes(w) || (/^\d+$/.test(w) && li.dataset.phone.includes(w)));
+                                    li.hidden = !on; if (on) n++;
+                                });
+                                this.count = n;
+                            },
+                            list() { return this.$root.querySelector('#fam-list') },
+                            shown() { return [...(this.list()?.querySelectorAll('[data-find]:not([hidden]) a') ?? [])] },
+                            first() { return this.shown()[0] },
+                            move(from, step) { const all = this.shown(); const i = all.indexOf(from) + step; if (i < 0) document.getElementById('fam-q').focus(); else all[Math.min(i, all.length - 1)]?.focus() } }"
+                         x-init="filter(); $nextTick(() => { if (list()) list().scrollTop = 0 })">
+                        <form method="GET" action="{{ route('admin.collect') }}" role="search" class="flex gap-2" data-instant-skip
+                              @submit="if (first()) { $event.preventDefault(); first().click() }">
+                            <label for="fam-q" class="sr-only">{{ __('Type a name, family no. or phone') }}</label>
+                            <div class="relative flex-1 min-w-0">
+                                <x-icon name="search" class="w-[18px] h-[18px] absolute left-3 top-1/2 -translate-y-1/2 text-ink-3 pointer-events-none" />
+                                <input id="fam-q" name="q" value="{{ $query }}" x-model="q" @input="filter()" @keydown.down.prevent="first()?.focus()"
+                                       type="search" class="field !pl-10" placeholder="{{ __('Type a name, family no. or phone') }}" autocomplete="off" autofocus
+                                       aria-controls="fam-list" />
+                            </div>
+                            <button class="btn btn-ink shrink-0"><x-icon name="search" /><span class="sr-only sm:not-sr-only">{{ __('Find') }}</span></button>
+                        </form>
+                        <div class="mt-3 flex items-center gap-2 text-sm">
+                            <button type="button" class="chip-filter" :aria-pressed="(!dues).toString()" @click="dues = false; filter()" x-cloak>{{ __('All') }}</button>
+                            <button type="button" class="chip-filter" :aria-pressed="dues.toString()" @click="dues = true; filter()" x-cloak>{{ __('With dues') }}</button>
+                            <span class="ml-auto text-ink-3" aria-live="polite" x-text="(count === 1 ? @js(__(':count family')) : @js(__(':count families'))).replace(':count', count.toLocaleString(document.documentElement.lang === 'bn' ? 'bn-IN' : 'en-IN'))">{{ trans_choice(':count family|:count families', $matches->count(), ['count' => digits($matches->count())]) }}</span>
+                        </div>
+                        <ul id="fam-list" class="mt-3 max-h-[min(60vh,460px)] overflow-y-auto overscroll-contain rounded-lg border border-rule divide-y divide-rule bg-card"
+                            @keydown.down.prevent="move($event.target, 1)" @keydown.up.prevent="move($event.target, -1)">
+                            @foreach ($matches as $match)
+                                @php
+                                    $find = mb_strtolower(implode(' ', array_filter([$match->head_name, $match->head_name_bn, $match->family_no, str_replace('MC-', '', (string) $match->family_no), $match->area, $match->area_bn])));
+                                @endphp
+                                <li data-find="{{ $find }}" data-phone="{{ $match->phone }}" data-due="{{ $match->due_total ? 1 : 0 }}">
+                                    <a href="{{ route('admin.collect', ['family' => $match->id]) }}" class="px-3 py-2.5 flex items-center gap-3 hover:bg-paper-2 focus-visible:bg-paper-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-sindoor">
+                                        <span class="min-w-0">
+                                            <span class="block font-semibold truncate">{{ $match->tr('head_name') }}</span>
+                                            <span class="block text-sm text-ink-3 num truncate">{{ $match->family_no }}@if ($match->tr('area')) · {{ $match->tr('area') }}@endif @if ($match->status !== \App\Enums\FamilyStatus::Active) · {{ __(ucfirst($match->status->value)) }}@endif</span>
+                                        </span>
+                                        <span class="ml-auto shrink-0 text-sm {{ $match->due_total ? 'font-semibold text-sindoor' : 'text-ink-3' }}">{{ $match->due_total ? __(':amount due', ['amount' => rupees((int) $match->due_total)]) : __('paid up') }}</span>
+                                    </a>
+                                </li>
+                            @endforeach
+                            <li class="px-3 py-3 text-ink-3" @if ($matches->isNotEmpty()) style="display: none" @endif x-show="count === 0">{{ __('No family matches') }}</li>
+                        </ul>
+                    </div>
                 @endif
                 @if ($family)
-                    <p class="mt-4 font-semibold text-lg">{{ $family->tr('head_name') }} <span class="num text-ink-3 font-normal">· {{ $family->family_no }} · {{ $family->tr('area') }}</span></p>
+                    <div class="mt-1 flex items-start gap-3">
+                        <p class="font-semibold text-lg min-w-0">{{ $family->tr('head_name') }} <span class="num text-ink-3 font-normal">· {{ $family->family_no }} · {{ $family->tr('area') }}</span></p>
+                        <a href="{{ route('admin.collect') }}" class="btn btn-line btn-sm ml-auto shrink-0"><x-icon name="pencil" /><span>{{ __('Change family') }}</span></a>
+                    </div>
                     <p class="text-sm mt-1 {{ $payable->isNotEmpty() ? 'text-sindoor' : 'text-tulsi' }}">
                         @if ($payable->isNotEmpty())
-                            {{ __(':count months due (:months)', ['count' => digits($payable->count()), 'months' => $payable->map(fn ($due) => local_date($due->period, 'M y'))->implode(', ')]) }}
+                            {{ trans_choice(':count month due (:months)|:count months due (:months)', $payable->count(), ['count' => digits($payable->count()), 'months' => $payable->map(fn ($due) => local_date($due->period, 'M y'))->implode(', ')]) }}
                         @else
                             {{ __('Paid up. Anything now is advance.') }}
                         @endif

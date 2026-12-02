@@ -2407,5 +2407,11 @@
     "Maps": "মানচিত্র",
     "The map on the Contact page is shown by Google Maps; Google may set its own cookies when it loads. The rest of the site does not use cookies from other companies.": "যোগাযোগ পাতার মানচিত্রটি Google Maps দেখায়; এটি খুললে Google নিজের কুকি রাখতে পারে। সাইটের বাকি অংশে অন্য কোনো কোম্পানির কুকি নেই।",
     "See full screen": "পুরো স্ক্রিনে দেখুন",
-    "Full screen": "পুরো স্ক্রিন"
+    "Full screen": "পুরো স্ক্রিন",
+    "With dues": "বাকি আছে",
+    "Change family": "পরিবার বদলান",
+    ":count family": ":count পরিবার",
+    ":count families": ":count পরিবার",
+    ":count family|:count families": ":count পরিবার|:count পরিবার",
+    ":count month due (:months)|:count months due (:months)": ":count মাস বকেয়া (:months)|:count মাস বকেয়া (:months)"
 }

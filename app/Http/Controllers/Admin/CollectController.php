@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Enums\DueStatus;
+use App\Enums\FamilyStatus;
 use App\Enums\PaymentMode;
 use App\Enums\PaymentStatus;
 use App\Http\Controllers\Controller;
@@ -38,8 +39,11 @@ class CollectController extends Controller
         $query = trim($request->string('q')->toString());
         $family = $request->filled('family') ? Family::query()->find($request->integer('family')) : null;
 
-        $matches = $query === '' ? collect() : Family::query()
-            ->where(function ($q) use ($query): void {
+        // Every family to pick from (typing narrows the list on the page); a search typed without scripts
+        // narrows it here, over every family, the ones that left included
+        $matches = $family !== null ? collect() : Family::query()
+            ->when($query === '', fn ($q) => $q->whereIn('status', [FamilyStatus::Active->value, FamilyStatus::Lapsed->value]))
+            ->when($query !== '', fn ($q) => $q->where(function ($q) use ($query): void {
                 $like = '%'.str_replace(['%', '_'], ['\%', '\_'], $query).'%';
                 $digits = User::normalisePhone($query);
                 $q->where('family_no', 'ilike', $like)
@@ -49,13 +53,13 @@ class CollectController extends Controller
                 if (strlen($digits) >= 4) {
                     $q->orWhere('phone', 'like', '%'.$digits.'%');
                 }
-            })
+            }))
             ->withSum(['dues as due_total' => fn ($q) => $q->where('status', DueStatus::Due->value)], 'amount')
             ->orderBy('family_no')
-            ->limit(8)
+            ->limit(2000)
             ->get();
 
-        if ($family === null && $matches->count() === 1) {
+        if ($family === null && $query !== '' && $matches->count() === 1) {
             $family = $matches->first();
         }
 
