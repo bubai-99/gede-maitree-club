@@ -20,6 +20,21 @@ async function call(url, method, body) {
     if (!response.ok) throw new Error(String(response.status));
 }
 
+// The page's service worker, running. If it was never set up (it failed to load, e.g. a certificate
+// the browser does not trust), try once more now so the reason shows as an error, and give up after
+// a while instead of the switch waiting for ever.
+async function workerReady() {
+    if (!(await navigator.serviceWorker.getRegistration())) {
+        const script = document.body?.dataset.sw;
+        if (!script) throw new Error('no service worker on this page');
+        await navigator.serviceWorker.register(script);
+    }
+    return Promise.race([
+        navigator.serviceWorker.ready,
+        new Promise((_, fail) => { setTimeout(() => fail(new Error('service worker not ready')), 15000); }),
+    ]);
+}
+
 export const pushSupported = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
 
 // Sign-out on this phone: stop the last person's notifications coming here.
@@ -63,7 +78,7 @@ export function pushToggle({ key, subscribeUrl, csrf: formToken }) {
                 } else {
                     this.permission = await Notification.requestPermission();
                     if (this.permission !== 'granted') return;
-                    const registration = await navigator.serviceWorker.ready;
+                    const registration = await workerReady();
                     const subscription = (await registration.pushManager.getSubscription())
                         ?? (await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(key) }));
                     const json = subscription.toJSON();
