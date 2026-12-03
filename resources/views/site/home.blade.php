@@ -31,7 +31,7 @@
                     <p class="flex items-center justify-between gap-3 text-[12px] font-semibold uppercase tracking-[0.12em] text-white/75"><span>{{ __('The club in numbers') }}</span><span class="num normal-case tracking-normal font-medium text-white/55">{{ digits($stats['year']) }}</span></p>
                     <dl class="mt-4 grid grid-cols-3 lg:grid-cols-1 gap-3 lg:gap-0 lg:divide-y lg:divide-white/15">
                         @foreach ([[__('Member families'), $families], [__('Volunteers'), $stats['volunteers']], [__('Bhog plates'), $stats['bhog_plates']]] as [$label, $value])
-                            <div class="lg:flex lg:items-baseline lg:justify-between lg:py-3"><dt class="text-[12.5px] text-white/70 lg:order-2">{{ $label }}</dt><dd class="mt-1 lg:mt-0 font-display text-[1.75rem] sm:text-[2rem] leading-none num">{{ \App\Support\Bangla::number((int) $value) }}</dd></div>
+                            <div class="lg:flex lg:items-baseline lg:justify-between lg:py-3"><dt class="text-[12.5px] text-white/70 lg:order-2">{{ $label }}</dt><dd class="mt-1 lg:mt-0 font-display text-[1.75rem] sm:text-[2rem] leading-none num" data-count="{{ (int) $value }}">{{ \App\Support\Bangla::number((int) $value) }}</dd></div>
                         @endforeach
                     </dl>
                 </div>
@@ -96,13 +96,13 @@
             </div>
             <p class="text-[16px] text-ink-2 max-w-[42ch]">{{ __('What the serving team and the nursery earn pays for the pujas and the service work.') }}</p>
         </div>
-        <div class="grid md:grid-cols-3 gap-5">
+        <div class="grid md:grid-cols-3 gap-5" data-reveal-stagger>
             @foreach ([
                 ['events.index', 'book-club', 'pujaCrowd', '01', 'text-sindoor', __('Club life'), __('Pujas, games and service'), __('Durga, Kali and Saraswati Puja, sports day, blood donation camps and the winter picnic.'), __('See the calendar')],
                 ['catering', 'book-catering', 'feast', '02', 'text-turmeric', __('Maitree Serving'), __('Serving at your occasion'), __('The team that serves bhog to thousands, at your annaprashan or wedding. You bring the food; from ₹35 a guest.'), __('See the packages')],
                 ['nursery', 'book-nursery', 'potted', '03', 'text-tulsi', __('Maitree Nursery'), __('Plants by the club gate'), __('Joba, shiuli, tulsi, fruit saplings and winter flowers. Members get :percent% off.', ['percent' => digits(app(\App\Support\SiteSettings::class)->memberDiscount())]), __('Browse plants')],
             ] as [$route, $book, $photo, $no, $colour, $kicker, $title, $text, $cta])
-                <a href="{{ route($route) }}" class="{{ $book }} group block">
+                <a href="{{ route($route) }}" class="{{ $book }} group block" data-press>
                     <div class="relative aspect-[4/3] md:aspect-[4/5] rounded-[18px] overflow-hidden bg-paper-3">
                         <div class="absolute inset-0 transition-transform duration-700 group-hover:scale-[1.04]"><x-photo :key="$photo" sizes="(min-width: 768px) 33vw, 100vw" /></div>
                         <span class="absolute left-4 top-4 font-display text-[2.6rem] leading-none text-white drop-shadow-[0_2px_8px_rgba(0,0,0,.5)]">{{ digits($no) }}</span>
@@ -138,7 +138,7 @@
                 <div><p class="gz-kicker">{{ __('Calendar') }}</p><h2 class="mt-2 gz-headline text-[clamp(2rem,4.5vw,3rem)]">{{ __('Coming up') }}</h2></div>
                 <a href="{{ route('events.index') }}" class="text-[15px] font-semibold text-sindoor hover:underline pb-1 inline-flex items-center gap-1"><span>{{ __('All events') }}</span><x-icon name="arrow-right" class="w-4 h-4" /></a>
             </div>
-            <ol class="border-t border-rule">
+            <ol class="border-t border-rule" data-reveal-stagger>
                 @forelse ($upcoming as $event)
                     @include('site.partials.event-row', ['event' => $event])
                 @empty
@@ -153,7 +153,7 @@
                     <h2 id="board-h" class="font-display text-[1.7rem] leading-tight">{{ __('Notice board') }}</h2>
                     <a href="{{ route('notices.index') }}" class="text-[14px] font-semibold text-sindoor hover:underline">{{ __('All notices') }}</a>
                 </div>
-                <ul class="mt-2">
+                <ul class="mt-2" data-reveal-stagger>
                     @foreach ($notices as $notice)
                         <li class="border-b border-ink/15 last:border-0">
                             <a href="{{ route('notices.show', $notice) }}" class="group block py-3.5">
@@ -207,10 +207,10 @@
                 @php $shares = \App\Support\Shares::of100(array_column($lastPuja['spend'], 'amount')); @endphp
                 <div class="gz-ledger rounded-[18px] border gz-hair shadow-[0_1px_2px_rgba(0,0,0,.04)] overflow-hidden">
                     <div class="pl-12 pr-5 h-12 flex items-center justify-between border-b border-ink/25 text-[12.5px] font-bold uppercase tracking-wide text-ink-2"><span>{{ __('Spent on') }}</span><span>{{ __('Of every ₹100') }}</span></div>
-                    <ol class="pl-12 pr-5">
+                    <ol class="pl-12 pr-5" data-bars>
                         @foreach ($lastPuja['spend'] as $i => $row)
                             @php $colour = preg_match('/^#[0-9a-fA-F]{6}$/', (string) ($row['colour'] ?? '')) ? $row['colour'] : '#2b2f36'; @endphp
-                            <li class="flex items-center gap-3 text-[15.5px]"><span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:{{ $colour }}" aria-hidden="true"></span><span class="flex-1 min-w-0">{{ local_text($row['head'], $row['head_bn'] ?? null) }}</span><span class="hidden sm:block w-28 h-1.5 rounded-full bg-ink/10 overflow-hidden" aria-hidden="true"><span class="block h-full" style="width:{{ min(100, $shares[$i] * 2.5) }}%;background:{{ $colour }}"></span></span><span class="w-14 text-right font-semibold num">₹{{ digits($shares[$i]) }}</span></li>
+                            <li class="flex items-center gap-3 text-[15.5px]"><span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:{{ $colour }}" aria-hidden="true"></span><span class="flex-1 min-w-0">{{ local_text($row['head'], $row['head_bn'] ?? null) }}</span><span class="hidden sm:block w-28 h-1.5 rounded-full bg-ink/10 overflow-hidden" aria-hidden="true"><span class="block h-full" data-bar style="width:{{ min(100, $shares[$i] * 2.5) }}%;background:{{ $colour }}"></span></span><span class="w-14 text-right font-semibold num">₹{{ digits($shares[$i]) }}</span></li>
                         @endforeach
                         <li class="flex items-center gap-3 font-semibold border-t-2 border-ink/70"><span class="flex-1">{{ __('Total') }}</span><span class="w-14 text-right text-sindoor num">₹{{ digits(100) }}</span></li>
                     </ol>
@@ -226,7 +226,7 @@
                 <div><p class="gz-kicker">{{ __('Committee 2025–27') }}</p><h2 class="mt-2 gz-headline text-[clamp(2rem,4.5vw,3rem)]">{{ __('Who runs the club') }}</h2></div>
                 <a href="{{ route('committee') }}" class="text-[15px] font-semibold text-sindoor hover:underline pb-1 inline-flex items-center gap-1"><span>{{ __('Full committee') }}</span><x-icon name="arrow-right" class="w-4 h-4" /></a>
             </div>
-            <ul class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <ul class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4" data-reveal-stagger>
                 @foreach ($committee as $person)
                     <li class="card p-5 flex items-center gap-4">
                         <span class="w-12 h-12 shrink-0 rounded-full bg-sindoor-wash text-sindoor-deep grid place-items-center font-semibold" aria-hidden="true">{{ $person->initials() }}</span>
@@ -261,7 +261,7 @@
                 <p class="mt-4 text-[17px] text-white/90 leading-relaxed max-w-[48ch]">{{ __('The form takes five minutes and the committee approves it at the next meeting. The yearly plan and the admission fee are explained on the next step.') }}</p>
                 <a href="{{ route('join') }}" class="btn bg-white text-ink hover:bg-paper-2 h-12 px-6 text-base mt-7"><span>{{ __('Apply to join') }}</span><x-icon name="arrow-right" /></a>
             </div>
-            <ul class="lg:col-span-5 space-y-4 text-[17px]">
+            <ul class="lg:col-span-5 space-y-4 text-[17px]" data-reveal-stagger>
                 <li class="flex gap-3"><x-icon name="ticket" class="w-6 h-6 text-marigold" /><span>{{ __('Member passes for bhog, the picnic and sports day') }}</span></li>
                 <li class="flex gap-3"><x-icon name="badge-percent" class="w-6 h-6 text-marigold" /><span>{{ __('Member prices on serving and plants') }}</span></li>
                 <li class="flex gap-3"><x-icon name="vote" class="w-6 h-6 text-marigold" /><span>{{ __('A vote at the AGM') }}</span></li>

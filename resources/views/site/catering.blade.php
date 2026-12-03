@@ -64,7 +64,7 @@
                 <div><p class="eyebrow text-turmeric">{{ __('At work') }}</p><h2 class="mt-2 font-display leading-tight text-[clamp(1.9rem,4vw,2.6rem)]">{{ __('See the team at work') }}</h2></div>
                 <p class="text-[16px] text-ink-2 max-w-[44ch]">{{ __('Uniformed servers, gloves on at all times, and tables cleared between every batch.') }}</p>
             </div>
-            <div class="grid grid-cols-2 md:grid-cols-4 auto-rows-[150px] sm:auto-rows-[190px] md:auto-rows-[210px] gap-2.5 sm:gap-3">
+            <div class="grid grid-cols-2 md:grid-cols-4 auto-rows-[150px] sm:auto-rows-[190px] md:auto-rows-[210px] gap-2.5 sm:gap-3" data-reveal-stagger>
                 @foreach ([['catBuffet', __('Buffet counters, Full setup'), 'col-span-2 row-span-2'], ['catPlating', __('Gloves on, always'), ''], ['catWaiter', __('Uniformed servers'), ''], ['catTable', __('Tables laid before guests arrive'), 'col-span-2']] as [$key, $caption, $span])
                     <figure class="relative overflow-hidden rounded-2xl bg-paper-2 group {{ $span }}"><div class="absolute inset-0 transition-transform duration-700 group-hover:scale-[1.04]"><x-photo :key="$key" :width="900" sizes="(min-width: 768px) 570px, 100vw" /></div><figcaption class="absolute left-3 bottom-3 chip h-7 px-2.5 bg-black/65 text-white text-[12.5px]">{{ $caption }}</figcaption></figure>
                 @endforeach
@@ -74,7 +74,7 @@
 
         <div class="mx-auto max-w-[1160px] px-5 py-14">
             <h2 class="font-display leading-tight text-[clamp(1.9rem,4vw,2.6rem)]">{{ __('Packages, per guest') }}</h2>
-            <div class="mt-6 grid md:grid-cols-3 gap-5">
+            <div class="mt-6 grid md:grid-cols-3 gap-5" data-reveal-stagger>
                 @foreach ($packages as $i => $package)
                     <article class="relative card card-hover p-6 flex flex-col {{ $package->popular ? '!border-sindoor ring-1 ring-sindoor' : '' }}">
                         @if ($package->popular)
@@ -101,7 +101,7 @@
                 <p class="eyebrow text-turmeric">{{ __('Four steps') }}</p>
                 <h2 id="how-book" class="mt-2 font-display leading-tight text-[clamp(1.9rem,4vw,2.6rem)]">{{ __('How booking works') }}</h2>
                 <p class="mt-2 text-[17px] text-ink-2 max-w-[52ch]">{{ __('One person looks after you, from the first call to the last batch.') }}</p>
-                <ol class="mt-8 grid sm:grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-5">
+                <ol class="mt-8 grid sm:grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-5" data-reveal-stagger>
                     @foreach ($steps as $i => [$icon, $title, $text])
                         {{-- Phones: the icon beside the text; wider: the icon on top with the big number --}}
                         <li class="relative flex gap-4 sm:block rounded-2xl bg-card border border-rule p-4 sm:p-6 shadow-[0_1px_2px_rgba(16,24,40,.04)] transition hover:-translate-y-0.5 hover:shadow-[0_14px_30px_-18px_rgba(120,80,0,.45)] hover:border-turmeric/40">
@@ -129,7 +129,7 @@
                 <p class="eyebrow text-turmeric">{{ __('From first rice to reunions') }}</p>
                 <h2 id="occasions" class="mt-2 font-display leading-tight text-[clamp(1.7rem,3.6vw,2.2rem)]">{{ __('Occasions we serve at') }}</h2>
                 @if ($occasionNames)
-                <ul class="mt-6 grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
+                <ul class="mt-6 grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4" data-reveal-stagger>
                     @foreach ($occasionNames as $i => $name)
                         @php
                             [$icon, $tone] = $occasionLook($englishOccasions[$i] ?? $name);

@@ -46,7 +46,7 @@
             @endif
 
             @if ($rest->isNotEmpty())
-                <div class="mt-14 grid sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-12">
+                <div class="mt-14 grid sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-12" data-reveal-stagger>
                     @foreach ($rest as $post)
                         @include('site.news.partials.card', ['post' => $post])
                     @endforeach

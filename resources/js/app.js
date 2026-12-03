@@ -65,6 +65,9 @@ document.addEventListener('submit', (event) => {
 
 if (document.body?.dataset.signedOut !== undefined) forgetThisDevice();
 
+// Public site: scroll reveals, counters, press springs and banner parallax (Motion, loaded only here).
+if (document.body?.classList.contains('site')) import('./motion-fx').then(({ motionFx }) => motionFx());
+
 // Reviews band: Swiper slider (loaded only where there are reviews).
 const reviewBands = document.querySelectorAll('[data-reviews]');
 if (reviewBands.length) import('./reviews').then(({ reviewsSlider }) => reviewBands.forEach((el) => reviewsSlider(el)));

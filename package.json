@@ -25,6 +25,7 @@
         "astronomy-engine": "^2.1.19",
         "barcode-detector": "3.2.3",
         "lucide": "^1.73.0",
+        "motion": "^14.14.0",
         "qrcode": "^1.5.4",
         "swiper": "^12.2.0",
         "zxing-wasm": "3.1.6"

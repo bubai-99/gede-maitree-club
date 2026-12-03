@@ -120,7 +120,7 @@
         @if ($more->isNotEmpty())
             <div class="lg:col-span-12 pt-4" data-no-print>
                 <h2 class="font-display leading-tight text-[1.85rem]">{{ __('Also coming up') }}</h2>
-                <ul class="mt-5 grid sm:grid-cols-3 gap-4">
+                <ul class="mt-5 grid sm:grid-cols-3 gap-4" data-reveal-stagger>
                     @foreach ($more as $other)
                         <li><a href="{{ route('events.show', $other) }}" class="group flex gap-4 items-center card card-hover p-4 h-full">
                             <span class="text-sindoor leading-none text-center w-12 shrink-0"><span class="block font-display text-[2rem] num">{{ local_date($other->starts_at, 'd') }}</span><span class="block text-[12px] font-semibold mt-0.5 uppercase">{{ local_date($other->starts_at, 'M') }}</span></span>

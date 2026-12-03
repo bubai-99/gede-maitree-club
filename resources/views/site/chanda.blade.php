@@ -183,7 +183,7 @@
                             <div style="flex: {{ $spendShares[$i] }}; background: {{ $colour($row) }}" class="h-full border-r-2 border-paper last:border-r-0"></div>
                         @endforeach
                     </div>
-                    <ul class="mt-5 grid sm:grid-cols-2 gap-x-8">
+                    <ul class="mt-5 grid sm:grid-cols-2 gap-x-8" data-reveal-stagger>
                         @foreach ($lastPuja['spend'] as $i => $row)
                             <li class="flex items-center gap-3 py-2.5 border-b border-rule"><span class="w-3 h-3 rounded-sm shrink-0" style="background: {{ $colour($row) }}" aria-hidden="true"></span><span class="text-[15px]">{{ local_text($row['head'], $row['head_bn'] ?? null) }}</span><span class="ml-auto text-[15px] font-semibold num">₹{{ digits($spendShares[$i]) }}</span></li>
                         @endforeach
@@ -196,7 +196,7 @@
         <div class="mt-20">
             <h2 class="font-display leading-tight text-[2rem]">{{ __('The club’s three books') }}</h2>
             <p class="mt-2 text-[17px] text-ink-2 max-w-[60ch]">{{ __('The club keeps three separate books. What the serving team and the nursery earn goes to the club’s work.') }}</p>
-            <div class="mt-6 grid md:grid-cols-3 gap-5">
+            <div class="mt-6 grid md:grid-cols-3 gap-5" data-reveal-stagger>
                 @foreach ([[\App\Enums\BookCode::Club, __('Subscriptions, chanda and the pujas')], [\App\Enums\BookCode::Catering, __('Maitree Serving bookings and wages')], [\App\Enums\BookCode::Nursery, __('Plant sales and stock')]] as [$book, $about])
                     <article class="book-{{ $book->value }} card border-t-4 p-6" style="border-top-color: var(--book)">
                         <h3 class="font-display text-[1.6rem] leading-tight" style="color: var(--book)">{{ $book->label() }}</h3>

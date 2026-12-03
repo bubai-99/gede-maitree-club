@@ -50,7 +50,7 @@
         {{-- All year round --}}
         <div class="{{ $events->isNotEmpty() ? 'mt-20' : '' }}"><p class="gz-kicker">{{ __('All year round') }}</p><h2 class="mt-2 gz-headline text-[clamp(2rem,4.5vw,3rem)]">{{ __('Regular roles') }}</h2>
             <p class="mt-3 text-[17px] text-ink-2 max-w-[58ch]">{{ __('Not tied to one day. Give as much time as suits you.') }}</p></div>
-        <ul class="mt-8 grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <ul class="mt-8 grid sm:grid-cols-2 lg:grid-cols-4 gap-4" data-reveal-stagger>
             @foreach ($roles as [$icon, $skill, $title, $when, $what])
                 <li class="rounded-2xl bg-paper-2 p-5 flex flex-col">
                     <x-icon :name="$icon" class="w-6 h-6 text-sindoor" />

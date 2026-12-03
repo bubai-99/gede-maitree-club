@@ -62,7 +62,7 @@
                 <h2 id="more-h" class="gz-headline text-[clamp(1.8rem,4vw,2.4rem)]">{{ __('More stories') }}</h2>
                 <a href="{{ route('news.index') }}" class="text-[15px] font-semibold text-sindoor hover:underline inline-flex items-center gap-1"><span>{{ __('All news') }}</span><x-icon name="arrow-right" class="w-4 h-4" /></a>
             </div>
-            <div class="mt-8 grid sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-12">
+            <div class="mt-8 grid sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-12" data-reveal-stagger>
                 @foreach ($more as $item)
                     @include('site.news.partials.card', ['post' => $item])
                 @endforeach
