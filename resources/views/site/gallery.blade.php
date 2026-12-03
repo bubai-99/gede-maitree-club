@@ -157,7 +157,7 @@
                     <p class="mt-1 text-ink-2">{{ __('Try another album or year.') }}</p>
                     <a href="{{ route('gallery') }}" class="btn btn-line btn-sm mt-4">{{ __('Show everything') }}</a></div>
             @elseif ($type === 'photo')
-                <div class="mt-6 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2 sm:gap-3">
+                <div class="mt-6 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2 sm:gap-3" data-reveal-stagger>
                     @foreach ($photos as $row)
                         <a href="{{ $link(['open' => $row['day']['id'], 'i' => $row['i']]) }}" data-lightbox="gallery-photos" data-src="{{ \App\Support\Photo::url($row['item']['photo'], 1800) }}" data-caption="{{ $title($row['day']) }} · {{ $when($row['day']) }}" class="group relative block aspect-square rounded-xl overflow-hidden bg-paper-2"><x-photo :key="$row['item']['photo']" :width="500" sizes="(min-width: 1024px) 25vw, 50vw" class="absolute inset-0 w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]" /></a>
                     @endforeach
@@ -170,7 +170,7 @@
                     @if ($videoCards->isEmpty())
                         <p class="py-16 text-center text-ink-2">{{ __('No videos in this choice yet.') }}</p>
                     @else
-                        <div class="mt-6 {{ $grid }}">
+                        <div class="mt-6 {{ $grid }}" data-reveal-stagger>
                             @foreach ($videoCards as $card)
                                 @include('site.partials.gallery-video', $card)
                             @endforeach
@@ -193,7 +193,7 @@
                     @foreach (collect($days)->groupBy(fn ($day) => substr((string) $day['date'], 0, 4)) as $y => $group)
                         <section class="mt-12" aria-label="{{ digits($y) }}">
                             <div class="flex items-baseline gap-3 mb-4 pt-6 border-t border-rule"><h2 class="text-[1.25rem] font-bold num">{{ digits($y) }}</h2><span class="text-[14px] text-ink-3">{{ trans_choice(':count album|:count albums', $group->count(), ['count' => digits($group->count())]) }}</span></div>
-                            <div class="{{ $grid }}">
+                            <div class="{{ $grid }}" data-reveal-stagger>
                                 @foreach ($group as $day)
                                     <a href="{{ $link(['open' => $day['id']]) }}" class="group block" aria-label="{{ $title($day) }}">
                                         <div class="mx-4 h-1 rounded-t-md bg-ink/15"></div><div class="mx-2 h-1 rounded-t-md bg-ink/30"></div>

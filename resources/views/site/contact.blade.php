@@ -74,7 +74,7 @@
         @if ($committee->isNotEmpty())
             <div class="mt-20">
                 <h2 class="font-display leading-tight text-[2rem]">{{ __('Who to ask') }}</h2>
-                <ul class="mt-6 grid sm:grid-cols-2 lg:grid-cols-3 gap-x-8 border-t border-rule">
+                <ul class="mt-6 grid sm:grid-cols-2 lg:grid-cols-3 gap-x-8 border-t border-rule" data-reveal-stagger>
                     @foreach ($committee as $person)
                         <li class="flex items-center gap-4 py-5 border-b border-rule">
                             <span class="w-11 h-11 rounded-full bg-sindoor-wash text-sindoor-deep grid place-items-center font-display text-lg shrink-0" aria-hidden="true">{{ $person->initials() }}</span>

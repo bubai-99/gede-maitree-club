@@ -14,7 +14,7 @@
                 <p class="text-[13px] font-semibold uppercase tracking-[0.12em] text-sindoor">{{ __('Our mission') }}</p>
                 <p class="mt-4 font-display text-[clamp(1.7rem,3.4vw,2.3rem)] leading-[1.2]">{{ $content->text('committee', 'mission') }}</p>
             </div>
-            <ul class="lg:col-span-7 grid sm:grid-cols-2 gap-4">
+            <ul class="lg:col-span-7 grid sm:grid-cols-2 gap-4" data-reveal-stagger>
                 @foreach ([1 => 'door-open', 2 => 'book-open-check', 3 => 'vote', 4 => 'hand-heart'] as $n => $icon)
                     <li class="rounded-2xl border border-rule p-5"><x-icon :name="$icon" class="w-6 h-6 text-sindoor" /><h3 class="mt-3 font-semibold text-[17px]">{{ $content->text('committee', "value{$n}_title") }}</h3><p class="mt-1 text-[15px] text-ink-2">{{ $content->text('committee', "value{$n}_text") }}</p></li>
                 @endforeach
@@ -47,7 +47,7 @@
     {{-- What the club does, in pictures --}}
     <div class="mx-auto max-w-[1160px] px-5 pt-16">
         <h2 class="font-display text-[clamp(1.9rem,4vw,2.6rem)] leading-tight mb-6">{{ __('The club through the year') }}</h2>
-        <div class="grid sm:grid-cols-3 gap-5">
+        <div class="grid sm:grid-cols-3 gap-5" data-reveal-stagger>
             @foreach ([['pujaCrowd', __('Pujas'), __('Durga, Kali and Saraswati Puja on the para ground')], ['race', __('Sports day'), __('Races and games for every age each December')], ['blood', __('Service'), __('Blood donation camps and help when the para needs it')]] as [$key, $title, $text])
                 <figure><div class="relative aspect-[4/3] rounded-2xl overflow-hidden bg-paper-3 group"><div class="absolute inset-0 transition-transform duration-700 group-hover:scale-[1.04]"><x-photo :key="$key" :width="700" sizes="(min-width: 640px) 33vw, 100vw" /></div></div><figcaption class="mt-3"><span class="block font-semibold">{{ $title }}</span><span class="block text-[14px] text-ink-2">{{ $text }}</span></figcaption></figure>
             @endforeach
@@ -60,7 +60,7 @@
             <h2 class="font-display text-[clamp(1.9rem,4vw,2.6rem)] leading-tight">{{ __('Committee 2025–27') }}</h2>
             <p class="text-[15px] text-ink-2">{{ __('Find us in the club room, any evening 6–9 pm') }}</p>
         </div>
-        <ul class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <ul class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4" data-reveal-stagger>
             @foreach ($committee as $person)
                 <li class="card card-hover p-6">
                     <div class="flex items-center gap-4">
@@ -78,7 +78,7 @@
             @endforeach
         </ul>
         <p class="mt-3 text-[13px] text-ink-3">{{ __('Committee members’ photos will be added with their permission.') }}</p>
-        <div class="mt-16 grid lg:grid-cols-3 gap-5">
+        <div class="mt-16 grid lg:grid-cols-3 gap-5" data-reveal-stagger>
             <div class="card p-6">
                 <x-icon name="book-open-check" class="w-7 h-7 text-sindoor" />
                 <h2 class="mt-4 font-display text-[1.6rem] leading-tight">{{ __('The books are open') }}</h2>

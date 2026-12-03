@@ -19,7 +19,7 @@
                 @endforeach
             </nav>
         </div>
-        <ol class="mt-6 border-t border-rule">
+        <ol class="mt-6 border-t border-rule" data-reveal-stagger>
             @forelse ($upcoming as $event)
                 @include('site.partials.event-row', ['event' => $event, 'full' => true])
             @empty
@@ -29,7 +29,7 @@
 
         @if ($past->isNotEmpty())
             <h2 class="mt-16 font-display leading-tight text-[clamp(1.9rem,4vw,2.6rem)]">{{ __('Recently') }}</h2>
-            <div class="mt-6 grid md:grid-cols-2 gap-6">
+            <div class="mt-6 grid md:grid-cols-2 gap-6" data-reveal-stagger>
                 @foreach ($past->take(2) as $event)
                     @php
                         $key = $event->samplePhotoKey();
@@ -60,7 +60,7 @@
             </div>
         @endif
 
-        <div class="mt-20 grid md:grid-cols-2 gap-5">
+        <div class="mt-20 grid md:grid-cols-2 gap-5" data-reveal-stagger>
             <div class="rounded-2xl bg-ink text-white p-7">
                 <x-icon name="hand-heart" class="w-7 h-7 text-marigold" />
                 <h2 class="mt-4 font-display text-[1.9rem] leading-tight">{{ __('Lend a hand') }}</h2>
