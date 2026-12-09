@@ -26,6 +26,7 @@ class SettingsRequest extends FormRequest
             'contact.address' => ['required', 'string', 'max:255'],
             'contact.phone' => ['required', 'string', 'max:20', 'regex:/^[0-9+\s-]+$/'],
             'contact.whatsapp' => ['required', 'digits_between:10,13'],
+            'contact.whatsapp_group' => ['nullable', 'url:https', 'max:255', 'regex:#^https://chat\.whatsapp\.com/[A-Za-z0-9]+/?$#'],
             'contact.email' => ['nullable', 'email', 'max:255'],
             'contact.upi' => ['nullable', 'string', 'max:100', 'regex:/^[\w.\-]+@[\w.\-]+$/'],
             'contact.address_bn' => ['nullable', 'string', 'max:255'],
@@ -76,6 +77,8 @@ class SettingsRequest extends FormRequest
         ]);
         unset($contact['facebook'], $contact['instagram'], $contact['youtube']);
         $contact['social'] = $social;
+        // An emptied group link hides it (saved as false: an empty value would fall back to config/club.php)
+        $contact['whatsapp_group'] = ($contact['whatsapp_group'] ?? '') !== '' ? $contact['whatsapp_group'] : false;
 
         // The UPI ID is where members' dues and chanda go: only someone who manages fees may
         // change it. For a website editor the saved one stays, whatever the form sent.

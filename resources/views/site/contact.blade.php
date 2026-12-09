@@ -36,6 +36,9 @@
                 <div class="mt-8 flex flex-wrap gap-2.5">
                     <a href="{{ $phoneHref }}" class="btn btn-line h-12 px-5"><x-icon name="phone" /><span class="num">{{ $club['phone'] }}</span></a>
                     <a href="https://wa.me/{{ $club['whatsapp'] }}" target="_blank" rel="noopener" class="btn btn-line h-12 px-5"><x-icon name="message-circle" /><span>WhatsApp</span></a>
+                    @if (! empty($club['whatsapp_group']))
+                        <a href="{{ $club['whatsapp_group'] }}" target="_blank" rel="noopener" class="btn h-12 px-5 bg-[#25d366] hover:bg-[#1fbe5b] text-[#0b2e17]"><x-icon name="users" /><span>{{ __('Join our WhatsApp group') }}</span></a>
+                    @endif
                 </div>
             </div>
             <form method="POST" action="{{ route('forms.contact') }}" class="lg:col-span-5 paper-card p-5 sm:p-7 grid gap-4"

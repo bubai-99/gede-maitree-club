@@ -23,6 +23,7 @@
                         <x-field name="contact[hours_bn]" :label="__('Opening hours (Bengali)')" :value="$club['hours_bn']" lang="bn" />
                         <x-field name="contact[phone]" type="tel" :label="__('Phone')" :value="$club['phone']" required />
                         <x-field name="contact[whatsapp]" :label="__('WhatsApp number with 91')" :value="$club['whatsapp']" inputmode="numeric" required />
+                        <x-field name="contact[whatsapp_group]" type="url" :label="__('WhatsApp group invite link')" :value="$club['whatsapp_group'] ?? ''" placeholder="https://chat.whatsapp.com/…" :hint="__('Shown as “Join our WhatsApp group” on the website. Leave empty to hide it.')" />
                         <x-field name="contact[email]" type="email" :label="__('Email')" :value="$club['email']" />
                         @if (\App\Http\Requests\Admin\SettingsRequest::mayChangeUpi(auth()->user()))
                             <x-field name="contact[upi]" :label="__('UPI ID')" :value="$club['upi']" />

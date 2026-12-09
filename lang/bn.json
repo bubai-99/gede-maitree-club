@@ -2414,5 +2414,8 @@
     ":count families": ":count পরিবার",
     ":count family|:count families": ":count পরিবার|:count পরিবার",
     ":count month due (:months)|:count months due (:months)": ":count মাস বকেয়া (:months)|:count মাস বকেয়া (:months)",
-    "Gede Maitree Club logo": "গেদে মৈত্রী ক্লাবের লোগো"
+    "Gede Maitree Club logo": "গেদে মৈত্রী ক্লাবের লোগো",
+    "Join our WhatsApp group": "আমাদের WhatsApp গ্রুপে যোগ দিন",
+    "WhatsApp group invite link": "WhatsApp গ্রুপের লিংক",
+    "Shown as “Join our WhatsApp group” on the website. Leave empty to hide it.": "ওয়েবসাইটে “আমাদের WhatsApp গ্রুপে যোগ দিন” হিসেবে দেখাবে। লুকোতে ফাঁকা রাখুন।"
 }

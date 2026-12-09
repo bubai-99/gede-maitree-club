@@ -266,6 +266,11 @@
                         @endforeach
                         <li><a href="https://wa.me/{{ $club['whatsapp'] }}" target="_blank" rel="noopener" class="social-btn social-whatsapp" aria-label="WhatsApp" title="WhatsApp"><x-social-icon network="whatsapp" /></a></li>
                     </ul>
+                    @if (! empty($club['whatsapp_group']))
+                        <a href="{{ $club['whatsapp_group'] }}" target="_blank" rel="noopener" class="mt-4 inline-flex items-center gap-2.5 h-11 pl-3 pr-4 rounded-xl bg-[#25d366] hover:bg-[#1fbe5b] text-[#0b2e17] font-semibold transition">
+                            <x-social-icon network="whatsapp" class="w-5 h-5" />{{ __('Join our WhatsApp group') }}
+                        </a>
+                    @endif
                     <x-lang-switch dark long class="mt-6 w-max" />
                     {{-- The member app on the phone (resources/js/install.js) --}}
                     <div x-data x-show="! $store.install.installed" class="mt-6">

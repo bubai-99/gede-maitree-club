@@ -230,6 +230,29 @@ class ConsoleCmsTest extends TestCase
         $this->assertTrue(Activity::query()->where('causer_id', $admin->id)->where('description', 'like', '%contact%')->exists());
     }
 
+    public function test_the_whatsapp_group_link_shows_and_can_be_changed_or_hidden(): void
+    {
+        $this->as(Role::Admin);
+        $contact = ['address' => '1 New Road, Kolkata', 'phone' => '+91 90000 00000', 'whatsapp' => '919000000000'];
+
+        // Until it is changed: the club's group from config/club.php, in the footer and on the contact page
+        $this->get('/')->assertSee(config('club.whatsapp_group'), false)->assertSee('Join our WhatsApp group');
+        $this->get('/contact')->assertSee(config('club.whatsapp_group'), false);
+
+        $this->put('/admin/settings', ['contact' => [...$contact, 'whatsapp_group' => 'https://chat.whatsapp.com/NewGroup123']])
+            ->assertSessionHasNoErrors();
+        $this->get('/contact')->assertSee('https://chat.whatsapp.com/NewGroup123', false);
+
+        // Only a WhatsApp group invite
+        $this->put('/admin/settings', ['contact' => [...$contact, 'whatsapp_group' => 'https://example.org/join']])
+            ->assertSessionHasErrors('contact.whatsapp_group');
+
+        // Emptied: hidden everywhere
+        $this->put('/admin/settings', ['contact' => [...$contact, 'whatsapp_group' => '']])->assertSessionHasNoErrors();
+        $this->get('/')->assertDontSee('Join our WhatsApp group');
+        $this->get('/contact')->assertDontSee('chat.whatsapp.com', false);
+    }
+
     public function test_enquiries_can_be_marked_as_handled(): void
     {
         $enquiry = Enquiry::factory()->create(['name' => 'Sen family']);

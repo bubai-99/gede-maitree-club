@@ -25,6 +25,8 @@ return [
     'maps_url' => 'https://maps.google.com/?cid=460540838906069322',
     'phone' => '+91 90935 24255',
     'whatsapp' => '919093524255', // the club's phone has WhatsApp
+    // The club's WhatsApp group: a "Join our WhatsApp group" link on the website (Settings → Contact)
+    'whatsapp_group' => 'https://chat.whatsapp.com/Bs8STUEjjO0CZrZvG7XFjF',
     'email' => 'hello@example.org',
     'upi' => 'maitriclub@sbi',
     'hours' => 'Open daily, 6 – 9 pm',
