@@ -1,17 +1,11 @@
-@props(['size' => 96, 'rotate' => -8, 'estd' => true, 'color' => 'var(--color-sindoor)'])
+{{-- The club logo (resources/brand/logo-source.png, sized into public/images/logo). The old drawn seal's options
+     (rotate, estd, color) are still accepted so every page keeps working; the logo is always shown upright and in
+     its own colours. size: the width it shows at, in CSS pixels. --}}
+@props(['size' => 96, 'rotate' => 0, 'estd' => true, 'color' => null])
 @php
-    $id = 'seal-'.\Illuminate\Support\Str::random(8);
-    $ring = $estd ? 'GEDE MAITREE CLUB  •  GEDE UTTARPARA  •  ESTD 2014  •  ' : 'GEDE MAITREE CLUB  •  GEDE UTTARPARA  •  ';
-    $bengali = app()->getLocale() === 'bn';
+    $file = fn (int $w): string => asset('images/logo/logo-'.$w.'.webp');
+    $pick = collect([64, 128, 256, 512])->first(fn (int $w): bool => $w >= $size * 2) ?? 512;
 @endphp
-<svg {{ $attributes }} width="{{ $size }}" height="{{ $size }}" viewBox="0 0 200 200" role="img" aria-label="{{ __('Gede Maitree Club seal') }}" style="transform:rotate({{ (int) $rotate }}deg);color:{{ $color }}">
-    <defs><path id="{{ $id }}" d="M100,100 m-74,0 a74,74 0 1,1 148,0 a74,74 0 1,1 -148,0"/></defs>
-    <circle cx="100" cy="100" r="96" fill="none" stroke="currentColor" stroke-width="5"/>
-    <circle cx="100" cy="100" r="88" fill="none" stroke="currentColor" stroke-width="1.6"/>
-    <circle cx="100" cy="100" r="58" fill="none" stroke="currentColor" stroke-width="1.6"/>
-    <text font-family="Anek Bangla Variable, sans-serif" font-weight="700" font-size="13.5" letter-spacing="1.2" fill="currentColor">
-        <textPath href="#{{ $id }}" textLength="462" lengthAdjust="spacing">{{ $ring }}</textPath>
-    </text>
-    <text x="100" y="110" text-anchor="middle" font-family="DM Serif Display, Tiro Bangla, serif" font-size="{{ $bengali ? 40 : 29 }}" fill="currentColor">{{ __('Maitree') }}</text>
-    <text x="100" y="134" text-anchor="middle" font-family="Anek Bangla Variable, sans-serif" font-weight="600" font-size="11" letter-spacing="3" fill="currentColor">{{ __('CLUB') }}</text>
-</svg>
+<img src="{{ $file($pick) }}" srcset="{{ $file(64) }} 64w, {{ $file(128) }} 128w, {{ $file(256) }} 256w, {{ $file(512) }} 512w"
+     sizes="{{ (int) $size }}px" width="{{ (int) $size }}" height="{{ (int) $size }}" alt="{{ __('Gede Maitree Club logo') }}"
+     decoding="async" draggable="false" {{ $attributes->merge(['class' => 'club-logo']) }}>

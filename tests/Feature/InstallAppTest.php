@@ -19,7 +19,7 @@ class InstallAppTest extends TestCase
     {
         $this->get('/')->assertOk()
             ->assertSee('<link rel="manifest" href="'.asset('member.webmanifest').'">', false)
-            ->assertSee('<link rel="apple-touch-icon" href="'.asset('icons/member-180.png?v=2').'">', false)
+            ->assertSee('<link rel="apple-touch-icon" href="'.asset('icons/member-180.png?v=3').'">', false)
             ->assertSee('Get the app');
     }
 

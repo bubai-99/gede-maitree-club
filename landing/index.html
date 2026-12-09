@@ -1,0 +1,272 @@
+<!doctype html>
+<!--
+    Gede Maitree Club · "coming soon" page, shown on the domain until the full website goes live.
+    Plain HTML and CSS, no build: upload this folder (index.html and the images beside it) as the site's root.
+    When the website goes live, it replaces this page.
+-->
+<html lang="bn">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>গেদে মৈত্রী ক্লাব · Gede Maitree Club · শিগগিরই আসছে</title>
+    <meta name="description" content="গেদে মৈত্রী ক্লাব, গেদে উত্তরপাড়া (স্থাপিত ২০১৪)। বন্ধুত্ব • ঐক্য • সেবা। আমাদের নতুন ওয়েবসাইট শিগগিরই আসছে। Gede Maitree Club, Gede Uttarpara, est. 2014: our new website is coming soon.">
+    <meta name="theme-color" content="#1b1d24">
+    <link rel="icon" href="favicon.png" type="image/png" sizes="96x96">
+    <link rel="icon" href="favicon.ico" sizes="48x48">
+    <link rel="apple-touch-icon" href="apple-touch-icon.png">
+    <!-- Link previews (WhatsApp, Facebook). Some apps need the full address: put the domain in front, e.g. https://example.org/og-image.jpg -->
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="গেদে মৈত্রী ক্লাব · Gede Maitree Club">
+    <meta property="og:description" content="বন্ধুত্ব • ঐক্য • সেবা · Our new website is coming soon.">
+    <meta property="og:image" content="og-image.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Bangla:wght@400;500;600;700&family=DM+Serif+Display&family=Tiro+Bangla&display=swap">
+
+    <style>
+        :root {
+            --ink: #1b1d24;
+            --sindoor: #d21f1b;
+            --marigold: #f2a516;
+            --cream: #ffe2a8;
+            --white: #fff;
+            --muted: rgba(255, 255, 255, .72);
+            --line: rgba(255, 255, 255, .14);
+            --sans: 'Anek Bangla', system-ui, -apple-system, 'Segoe UI', sans-serif;
+            --serif: 'DM Serif Display', Georgia, serif;
+            --bangla: 'Tiro Bangla', 'Anek Bangla', serif;
+        }
+        * { box-sizing: border-box; }
+        html { -webkit-text-size-adjust: 100%; }
+        body {
+            margin: 0;
+            min-height: 100vh;
+            min-height: 100dvh;
+            display: flex;
+            flex-direction: column;
+            font-family: var(--sans);
+            color: var(--white);
+            background:
+                radial-gradient(70rem 45rem at 50% -10%, rgba(210, 31, 27, .45), transparent 60%),
+                radial-gradient(50rem 40rem at 100% 100%, rgba(242, 165, 22, .14), transparent 60%),
+                var(--ink);
+            position: relative;
+            overflow-x: hidden;
+        }
+        /* A faint dotted texture over the background */
+        body::before {
+            content: "";
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            background-image: radial-gradient(rgba(255, 255, 255, .06) 1px, transparent 1.2px);
+            background-size: 22px 22px;
+        }
+        a { color: inherit; }
+
+        main {
+            position: relative;
+            flex: 1;
+            width: 100%;
+            max-width: 760px;
+            margin: 0 auto;
+            padding: clamp(40px, 8vh, 88px) 22px 40px;
+            text-align: center;
+        }
+
+        /* The logo: gently floating, with a warm glow behind it */
+        .logo-wrap { position: relative; display: inline-block; }
+        .logo-wrap::before {
+            content: "";
+            position: absolute;
+            inset: -14%;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(242, 165, 22, .35), transparent 65%);
+            filter: blur(6px);
+        }
+        .logo {
+            position: relative;
+            display: block;
+            width: clamp(190px, 46vw, 280px);
+            height: auto;
+            aspect-ratio: 1;
+            border-radius: 50%;
+            box-shadow: 0 0 0 8px rgba(255, 255, 255, .05), 0 28px 70px -18px rgba(0, 0, 0, .75);
+            animation: float 6s ease-in-out infinite;
+        }
+        @keyframes float { 50% { transform: translateY(-8px); } }
+
+        .eyebrow {
+            margin: 34px 0 0;
+            font-size: 14px;
+            font-weight: 700;
+            letter-spacing: .16em;
+            text-transform: uppercase;
+            color: var(--marigold);
+        }
+        h1 { margin: 12px 0 0; font-weight: 400; line-height: 1.05; }
+        h1 .bn { display: block; font-family: var(--bangla); font-size: clamp(2.3rem, 8vw, 3.6rem); color: var(--cream); }
+        h1 .en { display: block; margin-top: 6px; font-family: var(--serif); font-size: clamp(1.7rem, 5.6vw, 2.5rem); }
+
+        .motto {
+            margin: 18px 0 0;
+            font-size: clamp(1.1rem, 3.6vw, 1.35rem);
+            font-weight: 500;
+            color: var(--muted);
+        }
+        .motto span { color: var(--marigold); padding: 0 .5em; }
+
+        /* "Coming soon" card */
+        .soon {
+            margin: 36px auto 0;
+            max-width: 560px;
+            padding: 26px 24px;
+            border: 1px solid var(--line);
+            border-radius: 20px;
+            background: rgba(255, 255, 255, .05);
+            backdrop-filter: blur(6px);
+            -webkit-backdrop-filter: blur(6px);
+        }
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 14px;
+            border-radius: 999px;
+            background: rgba(242, 165, 22, .14);
+            color: var(--marigold);
+            font-weight: 600;
+            font-size: 14px;
+        }
+        .badge i { width: 8px; height: 8px; border-radius: 50%; background: var(--marigold); animation: pulse 1.6s ease-in-out infinite; }
+        @keyframes pulse { 50% { opacity: .3; transform: scale(.7); } }
+        .soon h2 { margin: 14px 0 0; font-family: var(--bangla); font-weight: 400; font-size: clamp(1.45rem, 5vw, 1.9rem); line-height: 1.3; }
+        .soon p { margin: 8px 0 0; color: var(--muted); font-size: 16px; line-height: 1.6; }
+
+        .features {
+            list-style: none;
+            margin: 20px 0 0;
+            padding: 0;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 8px;
+        }
+        .features li {
+            padding: 7px 13px;
+            border: 1px solid var(--line);
+            border-radius: 999px;
+            font-size: 14.5px;
+            color: rgba(255, 255, 255, .86);
+        }
+
+        /* Call, WhatsApp, directions */
+        .actions { margin-top: 30px; display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 9px;
+            min-height: 50px;
+            padding: 0 22px;
+            border-radius: 12px;
+            font-weight: 600;
+            font-size: 16px;
+            text-decoration: none;
+            transition: transform .15s ease, background-color .15s ease;
+        }
+        .btn:active { transform: scale(.97); }
+        .btn svg { width: 20px; height: 20px; flex: none; }
+        .btn-primary { background: var(--sindoor); color: var(--white); }
+        .btn-primary:hover { background: #b81a17; }
+        .btn-wa { background: #25d366; color: #0b2e17; }
+        .btn-wa:hover { background: #1fbe5b; }
+        .btn-line { border: 1px solid rgba(255, 255, 255, .28); color: var(--white); }
+        .btn-line:hover { background: rgba(255, 255, 255, .08); }
+        .btn:focus-visible { outline: 3px solid var(--marigold); outline-offset: 3px; }
+
+        .visit { margin-top: 30px; color: var(--muted); font-size: 15px; line-height: 1.7; }
+        .visit strong { color: var(--white); font-weight: 600; }
+
+        footer {
+            position: relative;
+            padding: 22px 20px calc(26px + env(safe-area-inset-bottom));
+            text-align: center;
+            font-size: 13.5px;
+            color: rgba(255, 255, 255, .5);
+        }
+        .band { height: 10px; background: repeating-linear-gradient(90deg, var(--sindoor) 0 36px, var(--marigold) 36px 72px); }
+
+        .nowrap { white-space: nowrap; }
+        /* Phones: the three buttons one under another, the same width */
+        @media (max-width: 559px) {
+            .actions { flex-direction: column; align-items: stretch; max-width: 340px; margin-left: auto; margin-right: auto; }
+        }
+        @media (min-width: 560px) {
+            .btn { min-width: 168px; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .logo, .badge i { animation: none; }
+        }
+    </style>
+</head>
+<body>
+    <main>
+        <div class="logo-wrap">
+            <img class="logo" src="logo-512.webp" width="280" height="280" alt="গেদে মৈত্রী ক্লাবের লোগো · Gede Maitree Club logo"
+                 onerror="this.onerror=null;this.src='logo-512.png'">
+        </div>
+
+        <p class="eyebrow">গেদে উত্তরপাড়া · স্থাপিত ২০১৪ · Est. 2014</p>
+        <h1>
+            <span class="bn">গেদে মৈত্রী ক্লাব</span>
+            <span class="en">Gede Maitree Club</span>
+        </h1>
+        <p class="motto">বন্ধুত্ব<span>•</span>ঐক্য<span>•</span>সেবা</p>
+
+        <section class="soon" aria-labelledby="soon-h">
+            <span class="badge"><i aria-hidden="true"></i>শিগগিরই আসছে · Coming soon</span>
+            <h2 id="soon-h">আমাদের নতুন ওয়েবসাইট তৈরি হচ্ছে</h2>
+            <p>Our new website is almost ready: club news and events, the member app, dues and receipts, puja chanda, the catering team and the club nursery, all in one place.</p>
+            <ul class="features" aria-label="What is coming">
+                <li>পুজো ও অনুষ্ঠান</li>
+                <li>সদস্য অ্যাপ</li>
+                <li>চাঁদা ও রসিদ</li>
+                <li>ক্যাটারিং</li>
+                <li>নার্সারি</li>
+                <li>পঞ্জিকা</li>
+            </ul>
+        </section>
+
+        <div class="actions">
+            <a class="btn btn-primary" href="tel:+919093524255">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+                ফোন করুন · Call
+            </a>
+            <a class="btn btn-wa" href="https://wa.me/919093524255" target="_blank" rel="noopener">
+                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.47 14.38c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.64.07-.3-.15-1.26-.46-2.39-1.47-.88-.79-1.48-1.76-1.65-2.06-.17-.3-.02-.46.13-.6.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.08-.15-.67-1.62-.92-2.22-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48s1.07 2.88 1.21 3.08c.15.2 2.1 3.2 5.08 4.49.71.31 1.26.49 1.7.63.71.23 1.36.2 1.87.12.57-.08 1.76-.72 2.01-1.41.25-.7.25-1.29.17-1.41-.07-.13-.27-.2-.57-.35zM12.05 21.8h-.01a9.87 9.87 0 0 1-5.03-1.38l-.36-.21-3.74.98 1-3.65-.24-.37a9.86 9.86 0 0 1-1.51-5.26c0-5.45 4.44-9.88 9.89-9.88 2.64 0 5.12 1.03 6.99 2.9a9.82 9.82 0 0 1 2.89 6.99c0 5.45-4.44 9.88-9.88 9.88zm8.41-18.3A11.82 11.82 0 0 0 12.05 0C5.5 0 .16 5.34.16 11.89c0 2.1.55 4.14 1.59 5.95L.06 24l6.3-1.65a11.88 11.88 0 0 0 5.68 1.45h.01c6.55 0 11.89-5.34 11.89-11.89 0-3.18-1.24-6.16-3.48-8.41z"/></svg>
+                WhatsApp
+            </a>
+            <a class="btn btn-line" href="https://maps.google.com/?cid=460540838906069322" target="_blank" rel="noopener">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+                পথনির্দেশ · Directions
+            </a>
+        </div>
+
+        <p class="visit">
+            <strong>বিএসএফ মাঠ, বনপুর–গেদে রোড, গেদে উত্তরপাড়া, গেদে, নদিয়া, পশ্চিমবঙ্গ ৭৪১৫০৩</strong><br>
+            BSF Ground, Banpur–Gede Road, Gede Uttarpara, Gede, Nadia, West Bengal 741503<br>
+            প্রতিদিন সন্ধ্যা ৬টা – ৯টা · Open daily, 6 – 9 pm · <a href="tel:+919093524255" class="nowrap">+91 90935 24255</a>
+        </p>
+    </main>
+
+    <footer>
+        © ২০১৪–২০২৬ গেদে মৈত্রী ক্লাব · Gede Maitree Club · Reg. No. S-0027153 / 2022-23
+    </footer>
+    <div class="band" aria-hidden="true"></div>
+</body>
+</html>

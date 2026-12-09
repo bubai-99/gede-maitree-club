@@ -55,10 +55,10 @@
     <link rel="alternate" hreflang="en" href="{{ $canonicalUrl }}?lang=en">
     <link rel="alternate" hreflang="bn" href="{{ $canonicalUrl }}?lang=bn">
     <link rel="alternate" hreflang="x-default" href="{{ $canonicalUrl }}">
-    <link rel="icon" href="{{ asset('favicon.svg') }}" type="image/svg+xml">
+    <link rel="icon" href="{{ asset('favicon.png?v=3') }}" type="image/png" sizes="96x96">
     {{-- The member app can be installed from any website page (the browser's install icon, or "Get the app") --}}
     <link rel="manifest" href="{{ asset('member.webmanifest') }}">
-    <link rel="apple-touch-icon" href="{{ asset('icons/member-180.png?v=2') }}">
+    <link rel="apple-touch-icon" href="{{ asset('icons/member-180.png?v=3') }}">
     <meta name="apple-mobile-web-app-title" content="Maitree Club">
     <meta property="og:type" content="{{ $ogType }}">
     <meta property="og:site_name" content="{{ $club['name'] }}">
@@ -348,7 +348,7 @@
              x-show="$store.install.help" x-transition:enter="transition duration-300 ease-out" x-transition:enter-start="translate-y-6 opacity-0 sm:translate-y-0 sm:scale-95">
             <button type="button" @click="$store.install.close()" class="absolute right-3 top-3 w-10 h-10 rounded-full hover:bg-paper-2 grid place-items-center" aria-label="{{ __('Close') }}"><x-icon name="x" class="w-5 h-5" /></button>
             <div class="flex items-center gap-3">
-                <img src="{{ asset('icons/member-192.png') }}" alt="" class="w-14 h-14 rounded-2xl shadow-sm">
+                <img src="{{ asset('icons/member-192.png?v=3') }}" alt="" class="w-14 h-14 rounded-2xl shadow-sm">
                 <div>
                     <h2 id="install-h" class="font-display text-[1.35rem] leading-tight">{{ __('Get the app') }}</h2>
                     <p class="text-[14px] text-ink-2">{{ __('Maitree Club on your home screen, like any other app.') }}</p>

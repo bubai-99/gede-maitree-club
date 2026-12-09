@@ -2413,5 +2413,6 @@
     ":count family": ":count পরিবার",
     ":count families": ":count পরিবার",
     ":count family|:count families": ":count পরিবার|:count পরিবার",
-    ":count month due (:months)|:count months due (:months)": ":count মাস বকেয়া (:months)|:count মাস বকেয়া (:months)"
+    ":count month due (:months)|:count months due (:months)": ":count মাস বকেয়া (:months)|:count মাস বকেয়া (:months)",
+    "Gede Maitree Club logo": "গেদে মৈত্রী ক্লাবের লোগো"
 }

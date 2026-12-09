@@ -114,9 +114,9 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-title" content="Maitree Gate">
     <title>{{ __('Gate scanner') }} · {{ __('Gede Maitree Club') }}</title>
-    <link rel="icon" href="{{ asset('favicon.svg') }}" type="image/svg+xml">
+    <link rel="icon" href="{{ asset('favicon.png?v=3') }}" type="image/png" sizes="96x96">
     <link rel="manifest" href="{{ asset('admin.webmanifest') }}">
-    <link rel="apple-touch-icon" href="{{ asset('icons/admin-180.png?v=2') }}">
+    <link rel="apple-touch-icon" href="{{ asset('icons/admin-180.png?v=3') }}">
     @vite(['resources/css/app.css', 'resources/js/scan.js'])
 </head>
 <body class="min-h-dvh bg-night text-paper" data-sw="{{ asset('sw.js') }}">
