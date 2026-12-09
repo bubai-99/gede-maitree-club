@@ -22,7 +22,7 @@ return [
     'region' => 'West Bengal',
     'postal_code' => '741503',
     'geo' => ['lat' => 23.4943573, 'lon' => 88.788812],
-    'maps_url' => 'https://maps.google.com/?cid=460540838906069322',
+    'maps_url' => 'https://maps.google.com/?cid=460773406056512842',
     'phone' => '+91 90935 24255',
     'whatsapp' => '919093524255', // the club's phone has WhatsApp
     // The club's WhatsApp group: a "Join our WhatsApp group" link on the website (Settings → Contact)

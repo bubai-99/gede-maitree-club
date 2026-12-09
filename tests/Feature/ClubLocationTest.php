@@ -18,7 +18,7 @@ class ClubLocationTest extends TestCase
         $this->get('/contact')->assertOk()
             ->assertSee('https://www.google.com/maps?q=23.4943573,88.788812&amp;z=16', false)
             ->assertSee('https://www.google.com/maps/dir/?api=1&amp;destination=23.4943573,88.788812', false)
-            ->assertSee('https://maps.google.com/?cid=460540838906069322', false)
+            ->assertSee('https://maps.google.com/?cid=460773406056512842', false)
             ->assertSee('BSF Ground, Banpur–Gede Road, Gede Uttarpara, Gede, Nadia, West Bengal 741503')
             ->assertSee('href="tel:+919093524255"', false)
             ->assertSee('https://wa.me/919093524255', false)
