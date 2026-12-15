@@ -1,0 +1,9 @@
+---
+# cPanel → Git Version Control → "Deploy HEAD Commit" runs these tasks in the cloned repository
+# (the `deploy` branch that GitHub Actions builds). The script copies the release to ~/club,
+# migrates the database and rebuilds the caches. See docs/deploy-cpanel.md.
+deployment:
+  tasks:
+    - export DEPLOYPATH=$HOME/club
+    - export PHP=/opt/cpanel/ea-php84/root/usr/bin/php
+    - /bin/bash deploy/cpanel-deploy.sh
