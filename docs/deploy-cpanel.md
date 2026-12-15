@@ -60,7 +60,8 @@ extensions are added by the host (support ticket: "please enable … for ea-php8
 cPanel → **PostgreSQL Database Wizard**:
 
 1. Database: `dev` → becomes `gedemaitreeclub_dev`.
-2. User: `dev` → becomes `gedemaitreeclub_dev`, with a long generated password (save it for step 4).
+2. User: `devuser` → becomes `gedemaitreeclub_devuser`, with a long generated password (save it for
+   step 4). cPanel does not allow a PostgreSQL user with the same name as a database.
 3. Give the user **all privileges** on the database.
 
 The dev site has its own database, so testing there never touches the live site's data. The empty
@@ -103,7 +104,7 @@ DB_CONNECTION=pgsql
 DB_HOST=localhost
 DB_PORT=5432
 DB_DATABASE=gedemaitreeclub_dev
-DB_USERNAME=gedemaitreeclub_dev
+DB_USERNAME=gedemaitreeclub_devuser
 DB_PASSWORD=<from step 2>
 
 SESSION_DRIVER=database
@@ -247,11 +248,11 @@ site is set up beside it, the same way, with its own folder, database and secret
 |---|---|---|
 | Branch → release branch | `develop` → `deploy-dev` | `main` → `deploy` |
 | App folder / document root | `~/club` / `club/public` | `~/club-live` / `club-live/public` |
-| Database and user | `gedemaitreeclub_dev` | `gedemaitreeclub_live` |
+| Database / user | `gedemaitreeclub_dev` / `gedemaitreeclub_devuser` | `gedemaitreeclub_live` / `gedemaitreeclub_liveuser` |
 | cPanel Git repository | `repositories/gede-maitree-club-dev` | `repositories/gede-maitree-club-live` |
 | GitHub environment | `dev` | `production` |
 
-1. Database and user `live` (step 2).
+1. Database `live` and user `liveuser` (step 2).
 2. Create the folder `club-live` and its `.env` (step 4) with `APP_URL=https://gedemaitreeclub.com`,
    the live database, and `APP_KEY` and the VAPID keys left empty: the first deploy makes new ones
    for the live site.
