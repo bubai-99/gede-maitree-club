@@ -26,3 +26,7 @@ _ide_helper.php
 Homestead.json
 Homestead.yaml
 Thumbs.db
+
+# Local working files: the coming-soon bundle (built from landing/) and the logo source (web sizes are in public/images/logo)
+/landing.zip
+/logo.png

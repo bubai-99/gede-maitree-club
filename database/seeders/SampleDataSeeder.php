@@ -32,6 +32,12 @@ use Illuminate\Support\Str;
  */
 class SampleDataSeeder extends Seeder
 {
+    /**
+     * The "today" of the prototype's event dates. The sample events keep the same distance from
+     * the real today (one just past, the rest coming up), so the seeded calendar never goes stale.
+     */
+    private const PROTOTYPE_TODAY = '2026-12-02';
+
     /** @var array<string, mixed> */
     private array $data;
 
@@ -102,13 +108,15 @@ class SampleDataSeeder extends Seeder
 
     private function events(): void
     {
+        $shift = max(0, (int) Carbon::parse(self::PROTOTYPE_TODAY)->diffInDays(today()));
+
         foreach ($this->data['events'] as $sort => $row) {
             $info = $this->data['eventInfo'][$row['id']] ?? [];
             $schedule = array_map(fn (array $s): array => [
                 'time' => $s[0], 'time_bn' => $s[1], 'what' => $s[2], 'what_bn' => $s[3],
             ], $info['schedule'] ?? []);
 
-            $start = Carbon::parse($row['date'].' '.($info['schedule'][0][0] ?? '9:00 am'));
+            $start = Carbon::parse($row['date'].' '.($info['schedule'][0][0] ?? '9:00 am'))->addDays($shift);
 
             Event::query()->updateOrCreate(['slug' => $row['id']], [
                 'title' => $row['title'],
