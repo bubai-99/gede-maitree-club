@@ -12,12 +12,13 @@ name: Deploy
 # main deploys only once the repository variable PRODUCTION_ENABLED is "true", so nothing
 # reaches the live site before it is set up.
 #
-# Secrets, per environment (Settings → Environments → dev / production → Environment secrets):
-#   CPANEL_HOST       cPanel server name with a valid certificate, e.g. s13429.bom1.stableserver.net
-#   CPANEL_USER       cPanel user name, e.g. gedemaitreeclub
-#   CPANEL_TOKEN      cPanel API token (cPanel → Security → Manage API Tokens)
-#   CPANEL_REPO_ROOT  folder of that site's cPanel Git repository,
-#                     e.g. /home/gedemaitreeclub/repositories/gede-maitree-club-dev
+# Per environment (Settings → Environments → dev / production):
+#   variables  CPANEL_HOST       cPanel server name with a valid certificate, e.g. s13429.bom1.stableserver.net
+#              CPANEL_USER       cPanel user name, e.g. gedemaitreeclub
+#              CPANEL_REPO_ROOT  folder of that site's cPanel Git repository,
+#                                e.g. /home/gedemaitreeclub/repositories/gede-maitree-club-dev
+#   secret     CPANEL_TOKEN      cPanel API token (cPanel → Security → Manage API Tokens)
+# (The three variables are also read from secrets of the same name, for older setups.)
 # Without them the release is still built and pushed; cPanel is just not told.
 
 on:
@@ -143,13 +144,13 @@ jobs:
 
       - name: Tell cPanel to pull and deploy
         env:
-          CPANEL_HOST: ${{ secrets.CPANEL_HOST }}
-          CPANEL_USER: ${{ secrets.CPANEL_USER }}
+          CPANEL_HOST: ${{ vars.CPANEL_HOST || secrets.CPANEL_HOST }}
+          CPANEL_USER: ${{ vars.CPANEL_USER || secrets.CPANEL_USER }}
           CPANEL_TOKEN: ${{ secrets.CPANEL_TOKEN }}
-          CPANEL_REPO_ROOT: ${{ secrets.CPANEL_REPO_ROOT }}
+          CPANEL_REPO_ROOT: ${{ vars.CPANEL_REPO_ROOT || secrets.CPANEL_REPO_ROOT }}
         run: |
           if [ -z "$CPANEL_HOST" ] || [ -z "$CPANEL_USER" ] || [ -z "$CPANEL_TOKEN" ] || [ -z "$CPANEL_REPO_ROOT" ]; then
-            echo "::notice::The cPanel secrets of the '${{ needs.target.outputs.environment }}' environment are not set yet: the release is on $RELEASE_BRANCH, but cPanel was not told. See docs/deploy-cpanel.md."
+            echo "::notice::The cPanel settings (variables CPANEL_HOST, CPANEL_USER, CPANEL_REPO_ROOT, secret CPANEL_TOKEN) of the '${{ needs.target.outputs.environment }}' environment are not all set yet: the release is on $RELEASE_BRANCH, but cPanel was not told. See docs/deploy-cpanel.md."
             exit 0
           fi
 
