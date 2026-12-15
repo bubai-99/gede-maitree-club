@@ -25,6 +25,7 @@ use App\Support\Otp\LogOtpSender;
 use App\Support\PageContent;
 use App\Support\PlantLists;
 use App\Support\SiteSettings;
+use App\Support\TrustedProxies;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Foundation\Http\Events\RequestHandled;
 use Illuminate\Http\Request;
@@ -77,6 +78,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // Behind Cloudflare or another proxy: read the visitor's real address (config/proxies.php).
+        TrustedProxies::apply();
+
         // The Admin (Secretary) role may do everything.
         Gate::before(fn (User $user): ?bool => $user->isAdmin() ? true : null);
 

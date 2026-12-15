@@ -15,6 +15,10 @@ return [
 
     'default' => env('QUEUE_CONNECTION', 'database'),
 
+    // No long-running worker on shared hosting (cPanel): the scheduler runs the queue every minute
+    // instead (routes/console.php). Leave false where Supervisor or DDEV keeps `queue:work` running.
+    'in_scheduler' => (bool) env('QUEUE_IN_SCHEDULER', false),
+
     /*
     |--------------------------------------------------------------------------
     | Queue Connections

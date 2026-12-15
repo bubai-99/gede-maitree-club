@@ -630,6 +630,10 @@ What protects the site, beyond Laravel's defaults (CSRF tokens, hashed passwords
 
 ### Before going live (production checklist)
 
+The club's hosting is cPanel: **[docs/deploy-cpanel.md](docs/deploy-cpanel.md)** sets it up once (database,
+`.env`, document root, cron, the first Admin with `php artisan admin:create`) and explains the automatic
+deploy after every merge to `main` (`.github/workflows/deploy.yml` → `.cpanel.yml` → `deploy/cpanel-deploy.sh`).
+
 In the server's `.env`:
 
 ```dotenv
