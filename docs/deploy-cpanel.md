@@ -1,42 +1,55 @@
 # Deploying to cPanel (shared hosting)
 
-How the club's site runs on its cPanel hosting, and how a merge to `main` reaches the live
-site by itself. Steps 1 to 9 are done **once**; after that every deploy is automatic.
+How the club's sites run on its cPanel hosting, and how a merge reaches them by itself.
+Steps 1 to 9 set up the **dev site** once; after that every deploy is automatic. Step 11 adds the
+live site the same way when the club is ready.
+
+## Branches and sites
+
+| Branch | Site | Release branch | App folder | GitHub environment |
+|---|---|---|---|---|
+| `develop` | https://dev.gedemaitreeclub.com | `deploy-dev` | `~/club` | `dev` |
+| `main` | https://gedemaitreeclub.com (later) | `deploy` | `~/club-live` | `production` |
+
+Work goes: feature branch → pull request into **`develop`** → the dev site updates → check it →
+pull request from `develop` into **`main`** → the live site updates. `main` deploys only once
+the repository variable `PRODUCTION_ENABLED` is `true` (step 11), so nothing reaches the live
+domain before it is set up.
 
 ## How it works
 
 ```
-merge to main ─► CI (tests, Pint, Larastan) ─► Deploy workflow (GitHub Actions)
-                                                 │ composer install --no-dev, npm run build
-                                                 │ commit the release to the `deploy` branch
-                                                 ▼
-                     cPanel API: pull `deploy` ─► .cpanel.yml ─► deploy/cpanel-deploy.sh
-                                                                   copy to ~/club, migrate,
-                                                                   roles, caches, site up
+merge into develop ─► CI (tests, Pint, Larastan) ─► Deploy workflow (GitHub Actions)
+                                                      │ composer install --no-dev, npm run build
+                                                      │ commit the release to `deploy-dev`
+                                                      ▼
+                   cPanel API: pull `deploy-dev` ─► .cpanel.yml ─► deploy/cpanel-deploy.sh
+                                                                     copy to ~/club, migrate,
+                                                                     roles, caches, site up
 ```
 
-- The server needs **no SSH, Composer or Node**: the `deploy` branch already holds `vendor/` and
+- The server needs **no SSH, Composer or Node**: the release branch already holds `vendor/` and
   `public/build/`.
 - If CI fails, nothing is deployed.
-- `~/club/.env` and `~/club/storage/` (settings, uploads, logs) belong to the server and are never
-  overwritten.
+- `.env` and `storage/` (settings, uploads, logs) in each app folder belong to the server and are
+  never overwritten.
 
-| On the server | What it is |
+| On the server (dev site) | What it is |
 |---|---|
-| `~/repositories/gede-maitree-club` | cPanel's copy of the `deploy` branch. Never edit files here. |
-| `~/club` | The running app |
-| `~/club/public` | The domain's document root |
-| `~/club/.env` | The live settings (step 4) |
-| `~/club/storage/logs/laravel.log` | The app's error log |
+| `~/repositories/gede-maitree-club-dev` | cPanel's copy of the `deploy-dev` branch. Never edit files here. |
+| `~/club` | The running dev app |
+| `~/club/public` | Document root of `dev.gedemaitreeclub.com` (already set) |
+| `~/club/.env` | The dev site's settings (step 4) |
+| `~/club/storage/logs/` | The app's error logs |
 
 The account (checked 15 Dec 2026): user `gedemaitreeclub`, server `s13429.bom1.stableserver.net`,
-PHP 8.4 available as `ea-php84`, PostgreSQL 13.23 (the full test suite passes on 13), domain behind
-Cloudflare. Start on **`dev.gedemaitreeclub.com`**; move to the main domain when the club is ready
-(step 11).
+PHP 8.4 available as `ea-php84`, PostgreSQL 13.23 (the full test suite passes on 13), domains behind
+Cloudflare. `dev.gedemaitreeclub.com` exists with document root `club/public` and PHP 8.4.
 
 ## 1. PHP 8.4 for the domain
 
-cPanel → **MultiPHP Manager** → tick `dev.gedemaitreeclub.com` → **PHP 8.4 (ea-php84)** → Apply.
+Already done for `dev.gedemaitreeclub.com`. For another domain: cPanel → **MultiPHP Manager** →
+tick the domain → **PHP 8.4 (ea-php84)** → Apply.
 
 The deploy checks that PHP 8.4 has `pdo_pgsql`, `intl`, `mbstring`, `gd`, `exif`, `zip`,
 `fileinfo`, `openssl` and `curl`, and stops with the names of any that are missing. Missing
@@ -46,23 +59,24 @@ extensions are added by the host (support ticket: "please enable … for ea-php8
 
 cPanel → **PostgreSQL Database Wizard**:
 
-1. Database: `app` → becomes `gedemaitreeclub_app`.
-2. User: `app` → becomes `gedemaitreeclub_app`, with a long generated password (save it for step 4).
+1. Database: `dev` → becomes `gedemaitreeclub_dev`.
+2. User: `dev` → becomes `gedemaitreeclub_dev`, with a long generated password (save it for step 4).
 3. Give the user **all privileges** on the database.
 
-The empty `gedemaitreeclub_test` database made while checking the PostgreSQL version can be deleted.
+The dev site has its own database, so testing there never touches the live site's data. The empty
+`gedemaitreeclub_test` database made while checking the PostgreSQL version can be deleted.
 
 ## 3. The first release and the Git repository
 
-1. GitHub → **Actions** → **Deploy** → **Run workflow** (branch `main`). It builds the first release
-   and creates the `deploy` branch. It ends with a notice that cPanel was not told yet, which is
-   expected until step 6.
+1. A push to `develop` builds the first release: CI runs, then **Deploy** creates the `deploy-dev`
+   branch. It ends with a notice that cPanel was not told yet, which is expected until step 6.
+   (Or: GitHub → Actions → Deploy → Run workflow → branch `develop`.)
 2. cPanel → **Git Version Control** → **Create**:
    - Clone a repository: on
    - Clone URL: `https://github.com/bubai-99/gede-maitree-club.git` (public, no key needed)
-   - Repository path: `repositories/gede-maitree-club`
-   - Repository name: `gede-maitree-club`
-3. Open the repository (**Manage**) → **Checked-out branch**: `deploy` → **Update**.
+   - Repository path: `repositories/gede-maitree-club-dev`
+   - Repository name: `gede-maitree-club-dev`
+3. Open the repository (**Manage**) → **Checked-out branch**: `deploy-dev` → **Update**.
 
 ## 4. The settings file `~/club/.env`
 
@@ -73,8 +87,8 @@ ddev artisan key:generate --show     # → APP_KEY
 ddev artisan push:keys               # → VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY
 ```
 
-cPanel → **File Manager** → home folder → create the folder `club` → in it a new file `.env`
-(turn on *Settings → Show hidden files*). Paste this and fill in the `<…>` parts:
+cPanel → **File Manager** → home folder → open the folder `club` (cPanel made it with the domain)
+→ new file `.env` (turn on *Settings → Show hidden files*). Paste this and fill in the `<…>` parts:
 
 ```dotenv
 APP_NAME="Gede Maitree Club"
@@ -91,8 +105,8 @@ LOG_LEVEL=warning
 DB_CONNECTION=pgsql
 DB_HOST=localhost
 DB_PORT=5432
-DB_DATABASE=gedemaitreeclub_app
-DB_USERNAME=gedemaitreeclub_app
+DB_DATABASE=gedemaitreeclub_dev
+DB_USERNAME=gedemaitreeclub_dev
 DB_PASSWORD=<from step 2>
 
 SESSION_DRIVER=database
@@ -142,8 +156,8 @@ only your account can read it.
 
 ## 5. Point the domain at `~/club/public`
 
-cPanel → **Domains** → `dev.gedemaitreeclub.com` → **Manage** → Document root:
-`club/public` → Update.
+Already done: `dev.gedemaitreeclub.com` was created with document root `club/public`. For another
+domain: cPanel → **Domains** → the domain → **Manage** → Document root → Update.
 
 Only `public/` is served, so `.env`, `storage/` and the code cannot be downloaded.
 
@@ -151,15 +165,18 @@ Only `public/` is served, so `.env`, `storage/` and the code cannot be downloade
 
 1. cPanel → **Manage API Tokens** → **Create**: name `github-deploy`, no expiry date (or one year,
    then renew). Copy the token: cPanel shows it only once.
-2. GitHub → repository → **Settings → Secrets and variables → Actions → New repository secret**,
-   four times:
+2. GitHub → repository → **Settings → Environments** → `dev` (the first deploy made it; otherwise
+   **New environment** `dev`) → **Environment secrets → Add secret**, four times:
 
    | Name | Value |
    |---|---|
    | `CPANEL_HOST` | `s13429.bom1.stableserver.net` |
    | `CPANEL_USER` | `gedemaitreeclub` |
    | `CPANEL_TOKEN` | the token |
-   | `CPANEL_REPO_ROOT` | `/home/gedemaitreeclub/repositories/gede-maitree-club` |
+   | `CPANEL_REPO_ROOT` | `/home/gedemaitreeclub/repositories/gede-maitree-club-dev` |
+
+   The secrets belong to the `dev` environment, so a deploy of `develop` can only ever reach the
+   dev site's repository. The live site gets its own `production` environment (step 11).
 
 `CPANEL_HOST` is the server's own name, not the IP and not the domain: its certificate matches,
 and the domain goes through Cloudflare, which does not pass port 2083.
@@ -169,9 +186,9 @@ leaks, delete it in Manage API Tokens and make a new one.
 
 ## 7. The first deploy
 
-GitHub → **Actions** → **Deploy** → **Run workflow**. The last step waits for cPanel and reports
-"Deployed". On the first run the script creates the tables, the roles, the three books and the
-fee plans. It loads **no sample data**: the live site starts empty.
+GitHub → **Actions** → **Deploy** → **Run workflow** → branch `develop`. The last step waits for
+cPanel and reports "Deployed". On the first run the script creates the tables, the roles, the three
+books and the fee plans. It loads **no sample data**: the site starts empty.
 
 If it fails, the error is in the deploy log: cPanel → Git Version Control → Manage → **Pull or
 Deploy** (latest deployment), or `~/.cpanel/logs/` in File Manager.
@@ -217,28 +234,49 @@ import** for the real register, and one account per committee member with only t
 
 ## 10. Backups
 
-- cPanel → **Backuply** (or Backup): include the home folder (`club/.env`, `club/storage/`) and the
-  PostgreSQL database `gedemaitreeclub_app`, daily, kept for at least 14 days.
+- cPanel → **Backuply** (or Backup): include the home folder (`club*/.env`, `club*/storage/`) and the
+  PostgreSQL databases, daily, kept for at least 14 days. Once the live site runs, its database
+  (`gedemaitreeclub_live`) is the one that matters most.
 - Once a month, download one full backup to a computer the treasurer keeps, so the club does not
   depend on the host alone.
 
 ## 11. Going live on gedemaitreeclub.com
 
-When the dev site is checked: the main domain shows the coming-soon page now (`landing/`).
+The main domain shows the coming-soon page now (`landing/`). When the dev site is checked, the live
+site is set up beside it, the same way, with its own folder, database and secrets:
 
-1. Put `https://gedemaitreeclub.com` in `APP_URL` in `~/club/.env`.
-2. cPanel → Domains → `gedemaitreeclub.com` → Document root `club/public`. The coming-soon page in
-   `public_html` is then no longer shown (keep it there in case you need to switch back).
-3. GitHub → Actions → Deploy → Run workflow (rebuilds the caches with the new address).
-4. Razorpay webhook (when payments go live): `https://gedemaitreeclub.com/webhooks/razorpay`.
-5. Cloudflare: SSL/TLS mode **Full (strict)** (the server has its own certificate from AutoSSL).
+| | Dev site | Live site |
+|---|---|---|
+| Branch → release branch | `develop` → `deploy-dev` | `main` → `deploy` |
+| App folder / document root | `~/club` / `club/public` | `~/club-live` / `club-live/public` |
+| Database and user | `gedemaitreeclub_dev` | `gedemaitreeclub_live` |
+| cPanel Git repository | `repositories/gede-maitree-club-dev` | `repositories/gede-maitree-club-live` |
+| GitHub environment | `dev` | `production` |
+
+1. Database and user `live` (step 2).
+2. Create the folder `club-live` and its `.env` (step 4) with `APP_URL=https://gedemaitreeclub.com`,
+   the live database and a **new** `APP_KEY`. Keep the same VAPID keys only if dev subscriptions
+   should carry over (normally make new ones).
+3. GitHub → Settings → Secrets and variables → Actions → **Variables** → `PRODUCTION_ENABLED` =
+   `true`, then merge `develop` into `main` (or Actions → Deploy → Run workflow → `main`). This
+   creates the `deploy` branch.
+4. cPanel Git repository `gede-maitree-club-live` on branch `deploy` (step 3), and the
+   `production` environment's four secrets with `CPANEL_REPO_ROOT` =
+   `/home/gedemaitreeclub/repositories/gede-maitree-club-live` (step 6). Deploy `main` again.
+5. A second scheduler cron job for `$HOME/club-live` (step 8), and the first Admin there (step 9).
+6. Only now: cPanel → Domains → `gedemaitreeclub.com` → Document root `club-live/public`. The
+   coming-soon page in `public_html` is then no longer shown (keep it in case you need to switch
+   back).
+7. Razorpay webhook (when payments go live): `https://gedemaitreeclub.com/webhooks/razorpay`.
+8. Cloudflare: SSL/TLS mode **Full (strict)** (the server has its own certificate from AutoSSL).
 
 ## Every day after that
 
-- Merge a pull request into `main` → CI → the site updates itself in a few minutes.
+- Merge a pull request into `develop` → CI → the dev site updates itself in a few minutes.
+- When the dev site looks right: pull request from `develop` into `main` → the live site updates.
 - A change that only needs a fresh deploy (for example after editing `.env`): GitHub → Actions →
-  Deploy → Run workflow.
+  Deploy → Run workflow → the branch.
 - During a deploy the site shows "Back soon" for a few seconds. If a deploy fails after that point,
   the site **stays** in maintenance mode, so nobody uses a half-updated site: fix the cause and
   deploy again.
-- Errors on the live site: `~/club/storage/logs/laravel-<date>.log` (File Manager).
+- Errors: `~/club/storage/logs/` (dev) or `~/club-live/storage/logs/` (live), in File Manager.

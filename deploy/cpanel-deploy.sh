@@ -4,15 +4,19 @@
 # branch, which GitHub Actions builds (.github/workflows/deploy.yml): that branch already holds
 # vendor/ and public/build/, so the server needs neither Composer nor Node.
 #
-#   ~/repositories/gede-maitree-club   cPanel's copy of the deploy branch (do not edit there)
-#   ~/club                             the running app; the domain's document root is ~/club/public
-#   ~/club/.env, ~/club/storage/       kept between releases (settings, uploads, logs)
+#   ~/repositories/gede-maitree-club-dev   cPanel's copy of the deploy-dev branch (do not edit there)
+#   ~/club                                 the dev app; dev.gedemaitreeclub.com serves ~/club/public
+#   ~/club-live                            the live app (later), from the deploy branch
+#   .env and storage/ in each              kept between releases (settings, uploads, logs)
 #
 # See docs/deploy-cpanel.md.
 set -euo pipefail
 
 SRC="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-APP="${DEPLOYPATH:-$HOME/club}"
+# The workflow writes the app folder into the release: "club" (dev site) or "club-live" (live site).
+FOLDER=""
+if [ -f "$SRC/.deploy-folder" ]; then FOLDER="$(tr -cd 'a-z0-9-' < "$SRC/.deploy-folder")"; fi
+APP="${DEPLOYPATH:-$HOME/${FOLDER:-club}}"
 PHP="${PHP:-/opt/cpanel/ea-php84/root/usr/bin/php}"
 WAS_UP=0
 
@@ -45,7 +49,7 @@ fi
 
 # 3. Copy the release. .env, storage/ and the public/storage link belong to the server and are kept.
 rsync -a --delete \
-    --exclude=/.git --exclude=/.cpanel.yml --exclude=/.env --exclude=/storage/ --exclude=/public/storage \
+    --exclude=/.git --exclude=/.cpanel.yml --exclude=/.deploy-folder --exclude=/.env --exclude=/storage/ --exclude=/public/storage \
     "$SRC"/ "$APP"/
 mkdir -p "$APP"/storage/app/public "$APP"/storage/app/private \
          "$APP"/storage/framework/cache/data "$APP"/storage/framework/sessions "$APP"/storage/framework/views \

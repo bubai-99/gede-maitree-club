@@ -1,44 +1,91 @@
 name: Deploy
 
-# After CI passes on main: build a release (Composer packages without dev tools, Vite assets),
-# commit it to the `deploy` branch, then ask cPanel to pull that branch and run .cpanel.yml
+# After CI passes on a push: build a release (Composer packages without dev tools, Vite assets),
+# commit it to a release branch, then ask cPanel to pull that branch and run .cpanel.yml
 # (deploy/cpanel-deploy.sh). The server needs no SSH, Composer or Node. docs/deploy-cpanel.md
-# explains the one-time setup and the secrets below.
+# explains the one-time setup.
 #
-# Repository secrets (Settings → Secrets and variables → Actions):
+#   branch    →  site                          release branch  app folder   GitHub environment
+#   develop   →  https://dev.gedemaitreeclub.com   deploy-dev      ~/club       dev
+#   main      →  https://gedemaitreeclub.com       deploy          ~/club-live  production
+#
+# main deploys only once the repository variable PRODUCTION_ENABLED is "true", so nothing
+# reaches the live site before it is set up.
+#
+# Secrets, per environment (Settings → Environments → dev / production → Environment secrets):
 #   CPANEL_HOST       cPanel server name with a valid certificate, e.g. s13429.bom1.stableserver.net
 #   CPANEL_USER       cPanel user name, e.g. gedemaitreeclub
 #   CPANEL_TOKEN      cPanel API token (cPanel → Security → Manage API Tokens)
-#   CPANEL_REPO_ROOT  folder of the cPanel Git repository, e.g. /home/gedemaitreeclub/repositories/gede-maitree-club
-# Without them the release is still built and pushed to `deploy`; cPanel is just not told.
+#   CPANEL_REPO_ROOT  folder of that site's cPanel Git repository,
+#                     e.g. /home/gedemaitreeclub/repositories/gede-maitree-club-dev
+# Without them the release is still built and pushed; cPanel is just not told.
 
 on:
   workflow_run:
     workflows: [CI]
     types: [completed]
-    branches: [main]
+    branches: [develop, main]
   workflow_dispatch:
 
 concurrency:
-  group: deploy
+  group: deploy-${{ github.event.workflow_run.head_branch || github.ref_name }}
   cancel-in-progress: false
 
 permissions:
   contents: write
 
 jobs:
-  deploy:
-    # Only a CI run for a push to main that passed (not pull requests), or a manual run.
+  target:
+    # Only a CI run for a push that passed (not pull requests), or a manual run.
     if: >-
       github.event_name == 'workflow_dispatch' ||
       (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
     runs-on: ubuntu-latest
-    environment: production
+    outputs:
+      go: ${{ steps.pick.outputs.go }}
+      environment: ${{ steps.pick.outputs.environment }}
+      release_branch: ${{ steps.pick.outputs.release_branch }}
+      app_folder: ${{ steps.pick.outputs.app_folder }}
+      sha: ${{ steps.pick.outputs.sha }}
+    steps:
+      - id: pick
+        env:
+          BRANCH: ${{ github.event.workflow_run.head_branch || github.ref_name }}
+          SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+          PRODUCTION_ENABLED: ${{ vars.PRODUCTION_ENABLED }}
+        run: |
+          echo "sha=$SHA" >> "$GITHUB_OUTPUT"
+          case "$BRANCH" in
+            develop)
+              { echo "go=true"; echo "environment=dev"; echo "release_branch=deploy-dev"; echo "app_folder=club"; } >> "$GITHUB_OUTPUT"
+              echo "develop → dev site" ;;
+            main)
+              if [ "$PRODUCTION_ENABLED" = "true" ]; then
+                { echo "go=true"; echo "environment=production"; echo "release_branch=deploy"; echo "app_folder=club-live"; } >> "$GITHUB_OUTPUT"
+                echo "main → live site"
+              else
+                echo "go=false" >> "$GITHUB_OUTPUT"
+                echo "::notice::main is not deployed: the live site is not set up yet (repository variable PRODUCTION_ENABLED is not \"true\")."
+              fi ;;
+            *)
+              echo "go=false" >> "$GITHUB_OUTPUT"
+              echo "::notice::Branch $BRANCH has no site: only develop (dev) and main (live) are deployed." ;;
+          esac
+
+  deploy:
+    needs: target
+    if: needs.target.outputs.go == 'true'
+    runs-on: ubuntu-latest
+    environment: ${{ needs.target.outputs.environment }}
+    env:
+      SHA: ${{ needs.target.outputs.sha }}
+      RELEASE_BRANCH: ${{ needs.target.outputs.release_branch }}
+      APP_FOLDER: ${{ needs.target.outputs.app_folder }}
 
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          ref: ${{ needs.target.outputs.sha }}
 
       - uses: shivammathur/setup-php@v2
         with:
@@ -59,12 +106,13 @@ jobs:
 
       - name: Make the release folder
         run: |
+          remote="https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git"
           mkdir -p ../release
-          # The previous release, so the deploy branch keeps a plain history cPanel can pull.
-          if git ls-remote --exit-code --heads origin deploy >/dev/null; then
-            git clone --quiet --depth 1 --branch deploy "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ../release
+          # The previous release, so the release branch keeps a plain history cPanel can pull.
+          if git ls-remote --exit-code --heads origin "$RELEASE_BRANCH" >/dev/null; then
+            git clone --quiet --depth 1 --branch "$RELEASE_BRANCH" "$remote" ../release
           else
-            git -C ../release init --quiet -b deploy
+            git -C ../release init --quiet -b "$RELEASE_BRANCH"
           fi
           rsync -a --delete \
             --exclude=/.git --exclude=/.github --exclude=/.ddev --exclude=/node_modules --exclude=/tests \
@@ -73,11 +121,13 @@ jobs:
             --exclude=/.phpunit.result.cache --exclude=/phpunit.xml --exclude=/phpstan.neon \
             --exclude=/storage/logs/*.log --exclude=/public/hot --exclude=/public/storage \
             ./ ../release/
-          # vendor/ and public/build/ are ignored on main but are the point of the release.
+          # vendor/ and public/build/ are ignored on the source branches but are the point of the release.
           rm -f ../release/.gitignore
-          echo "${{ github.event.workflow_run.head_sha || github.sha }}" > ../release/RELEASE
+          echo "$SHA" > ../release/RELEASE
+          # Which folder in the cPanel home this release goes to (read by deploy/cpanel-deploy.sh).
+          echo "$APP_FOLDER" > ../release/.deploy-folder
 
-      - name: Commit to the deploy branch
+      - name: Commit to the release branch
         working-directory: ../release
         run: |
           git config user.name "github-actions[bot]"
@@ -87,9 +137,9 @@ jobs:
           if git diff --cached --quiet; then
             echo "Nothing changed since the last release."
           else
-            git commit --quiet -m "Release $(cat RELEASE)"
+            git commit --quiet -m "Release $SHA"
           fi
-          git push --quiet "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" HEAD:deploy
+          git push --quiet "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" "HEAD:$RELEASE_BRANCH"
 
       - name: Tell cPanel to pull and deploy
         env:
@@ -99,7 +149,7 @@ jobs:
           CPANEL_REPO_ROOT: ${{ secrets.CPANEL_REPO_ROOT }}
         run: |
           if [ -z "$CPANEL_HOST" ] || [ -z "$CPANEL_USER" ] || [ -z "$CPANEL_TOKEN" ] || [ -z "$CPANEL_REPO_ROOT" ]; then
-            echo "::notice::The cPanel secrets are not set yet: the release is on the deploy branch, but cPanel was not told. See docs/deploy-cpanel.md."
+            echo "::notice::The cPanel secrets of the '${{ needs.target.outputs.environment }}' environment are not set yet: the release is on $RELEASE_BRANCH, but cPanel was not told. See docs/deploy-cpanel.md."
             exit 0
           fi
 
@@ -111,8 +161,8 @@ jobs:
           }
           ok() { jq -e '.status == 1' >/dev/null <<<"$1" || { echo "::error::cPanel said: $(jq -r '(.errors // []) | join("; ")' <<<"$1")"; exit 1; }; }
 
-          echo "Pulling the deploy branch on the server…"
-          out=$(uapi VersionControl/update --data-urlencode "repository_root=${CPANEL_REPO_ROOT}" --data-urlencode "branch=deploy")
+          echo "Pulling $RELEASE_BRANCH on the server…"
+          out=$(uapi VersionControl/update --data-urlencode "repository_root=${CPANEL_REPO_ROOT}" --data-urlencode "branch=${RELEASE_BRANCH}")
           ok "$out"
 
           echo "Starting the deployment (.cpanel.yml)…"
@@ -126,11 +176,11 @@ jobs:
             sleep 10
             state=$(uapi VersionControlDeployment/retrieve | jq -c --arg id "$id" '.data[] | select((.deploy_id|tostring) == $id) | .timestamps')
             if jq -e 'has("succeeded")' >/dev/null <<<"$state"; then
-              echo "Deployed. The site runs release ${{ github.event.workflow_run.head_sha || github.sha }}."
+              echo "Deployed release $SHA to ~/$APP_FOLDER."
               exit 0
             fi
             if jq -e 'has("failed") or has("canceled")' >/dev/null <<<"$state"; then
-              echo "::error::The deployment on the server failed. Read its log in cPanel → Git Version Control → Manage → Pull or Deploy → the latest deployment, or ~/.cpanel/logs/vc_*_git_deploy.log in File Manager."
+              echo "::error::The deployment on the server failed. Read its log in cPanel → Git Version Control → Manage → Pull or Deploy → the latest deployment, or ~/.cpanel/logs/ in File Manager."
               exit 1
             fi
           done
