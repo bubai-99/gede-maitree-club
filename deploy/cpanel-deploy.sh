@@ -62,6 +62,16 @@ if [ ! -f "$APP/.env" ]; then
     fail "$APP/.env does not exist yet. Create it from $APP/.env.example (docs/deploy-cpanel.md, step 4), then deploy again."
 fi
 
+# Keys the server makes for itself on the first deploy, so nobody has to copy secrets around.
+# Existing keys are never replaced (a new APP_KEY would sign everybody out and lose encrypted data).
+chmod 600 "$APP/.env"
+if ! grep -qE '^APP_KEY=base64:.+' "$APP/.env"; then
+    grep -q '^APP_KEY=' "$APP/.env" || echo 'APP_KEY=' >> "$APP/.env"
+    artisan key:generate --force --no-interaction >/dev/null
+    log "APP_KEY made on the server"
+fi
+artisan push:keys --write --no-interaction
+
 # 4. Database: tables, then roles and permissions from the code (safe every time).
 artisan migrate --force --no-interaction
 artisan db:seed --class=RoleSeeder --force --no-interaction
