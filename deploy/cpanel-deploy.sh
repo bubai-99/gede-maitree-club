@@ -22,7 +22,14 @@ WAS_UP=0
 
 log() { echo "[deploy $(date '+%F %T')] $*"; }
 fail() { log "FAILED: $*"; exit 1; }
-artisan() { (cd "$APP" && "$PHP" artisan "$@"); }
+# The host's PHP 8.4 has session.gc_divisor=0, which prints a startup warning on every run; PHP
+# then writes an `error_log` file into the current folder. In cPanel's repository folder that
+# untracked file makes the working tree "dirty", and cPanel refuses every later deploy.
+runphp() { "$PHP" -d session.gc_divisor=100 "$@"; }
+artisan() { (cd "$APP" && runphp artisan "$@"); }
+cleanup() { rm -f "$SRC/error_log"; }
+trap cleanup EXIT
+cleanup
 
 on_error() {
     # The new code is in place but a step failed: stay in maintenance mode rather than serve a
@@ -37,8 +44,8 @@ log "Release $(cat "$SRC/RELEASE" 2>/dev/null || echo unknown) -> $APP"
 
 # 1. The server's PHP must be 8.4 with every extension the app uses.
 [ -x "$PHP" ] || fail "no PHP at $PHP (cPanel → MultiPHP Manager: is PHP 8.4 (ea-php84) installed?)"
-"$PHP" -r 'exit(version_compare(PHP_VERSION, "8.4.0", "<") ? 1 : 0);' || fail "$PHP is not PHP 8.4"
-missing=$("$PHP" -r 'echo implode(" ", array_filter(["pdo_pgsql", "intl", "mbstring", "gd", "exif", "zip", "fileinfo", "openssl", "curl"], fn ($e) => ! extension_loaded($e)));')
+runphp -r 'exit(version_compare(PHP_VERSION, "8.4.0", "<") ? 1 : 0);' || fail "$PHP is not PHP 8.4"
+missing=$(runphp -r 'echo implode(" ", array_filter(["pdo_pgsql", "intl", "mbstring", "gd", "exif", "zip", "fileinfo", "openssl", "curl"], fn ($e) => ! extension_loaded($e)));')
 [ -z "$missing" ] || fail "PHP 8.4 is missing these extensions: $missing (ask the host to enable them for ea-php84)"
 
 # 2. Maintenance mode while files change (not on the very first deploy: nothing runs yet).
@@ -50,7 +57,11 @@ fi
 # 3. Copy the release. .env, storage/ and the public/storage link belong to the server and are kept.
 rsync -a --delete \
     --exclude=/.git --exclude=/.cpanel.yml --exclude=/.deploy-folder --exclude=/.env --exclude=/storage/ --exclude=/public/storage \
+    --exclude=/error_log \
     "$SRC"/ "$APP"/
+# rsync gives the app folder the repository folder's 0700, which locks the web server out (404 on
+# every page). 0711: the web server may pass through to public/ but cannot list the folder.
+chmod 711 "$APP"
 mkdir -p "$APP"/storage/app/public "$APP"/storage/app/private \
          "$APP"/storage/framework/cache/data "$APP"/storage/framework/sessions "$APP"/storage/framework/views \
          "$APP"/storage/logs "$APP"/bootstrap/cache

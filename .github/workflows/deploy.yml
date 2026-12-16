@@ -135,8 +135,10 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           # --force: some packages in vendor/ carry their own .gitignore; the release needs every file.
           git add -A --force
+          # Always a new commit: cPanel only deploys a HEAD it has not deployed before, so a re-run
+          # (for example after fixing .env on the server) needs one even when no file changed.
           if git diff --cached --quiet; then
-            echo "Nothing changed since the last release."
+            git commit --quiet --allow-empty -m "Redeploy $SHA (no file changes)"
           else
             git commit --quiet -m "Release $SHA"
           fi
@@ -166,10 +168,22 @@ jobs:
           out=$(uapi VersionControl/update --data-urlencode "repository_root=${CPANEL_REPO_ROOT}" --data-urlencode "branch=${RELEASE_BRANCH}")
           ok "$out"
 
+          # cPanel deploys only a clean working tree with .cpanel.yml; otherwise "create" answers
+          # status 1 with no deployment at all, so check first and say why.
+          deployable=$(uapi VersionControl/retrieve | jq -r --arg root "$CPANEL_REPO_ROOT" '.data[] | select(.repository_root == $root) | .deployable')
+          if [ "$deployable" != "1" ]; then
+            echo "::error::cPanel will not deploy ${CPANEL_REPO_ROOT}: its folder has a file that is not in Git (often an error_log) or no .cpanel.yml. Remove the extra file in File Manager, then run Deploy again."
+            exit 1
+          fi
+
           echo "Starting the deployment (.cpanel.yml)…"
           out=$(uapi VersionControlDeployment/create --data-urlencode "repository_root=${CPANEL_REPO_ROOT}")
           ok "$out"
-          id=$(jq -r '.data.deploy_id' <<<"$out")
+          id=$(jq -r '.data.deploy_id // empty' <<<"$out")
+          if [ -z "$id" ]; then
+            echo "::error::cPanel accepted the request but started no deployment (it has already deployed this commit, or the folder is not clean). See cPanel → Git Version Control → Manage → Pull or Deploy."
+            exit 1
+          fi
           echo "Deployment $id queued."
 
           # Wait for cPanel to finish (it runs the tasks in the background).
@@ -181,7 +195,15 @@ jobs:
               exit 0
             fi
             if jq -e 'has("failed") or has("canceled")' >/dev/null <<<"$state"; then
-              echo "::error::The deployment on the server failed. Read its log in cPanel → Git Version Control → Manage → Pull or Deploy → the latest deployment, or ~/.cpanel/logs/ in File Manager."
+              # Show the end of the server's deploy log here, so nobody has to dig for it.
+              log_path=$(jq -r '.data.log_path // empty' <<<"$out")
+              if [ -n "$log_path" ]; then
+                echo "::group::Server deploy log (last 40 lines)"
+                uapi Fileman/get_file_content --data-urlencode "dir=${log_path%/*}" --data-urlencode "file=${log_path##*/}" \
+                  | jq -r '.data.content // empty' | tail -n 40
+                echo "::endgroup::"
+              fi
+              echo "::error::The deployment on the server failed: see 'Server deploy log' above, or cPanel → Git Version Control → Manage → Pull or Deploy."
               exit 1
             fi
           done
