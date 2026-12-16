@@ -60,7 +60,8 @@ extensions are added by the host (support ticket: "please enable … for ea-php8
 cPanel → **PostgreSQL Database Wizard**:
 
 1. Database: `dev` → becomes `gedemaitreeclub_dev`.
-2. User: `dev` → becomes `gedemaitreeclub_dev`, with a long generated password (save it for step 4).
+2. User: `devuser` → becomes `gedemaitreeclub_devuser`, with a long generated password (save it for
+   step 4). cPanel does not allow a PostgreSQL user with the same name as a database.
 3. Give the user **all privileges** on the database.
 
 The dev site has its own database, so testing there never touches the live site's data. The empty
@@ -80,20 +81,17 @@ The dev site has its own database, so testing there never touches the live site'
 
 ## 4. The settings file `~/club/.env`
 
-Make two secrets on your own computer (in the project folder):
-
-```bash
-ddev artisan key:generate --show     # → APP_KEY
-ddev artisan push:keys               # → VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY
-```
-
 cPanel → **File Manager** → home folder → open the folder `club` (cPanel made it with the domain)
-→ new file `.env` (turn on *Settings → Show hidden files*). Paste this and fill in the `<…>` parts:
+→ new file `.env` (turn on *Settings → Show hidden files*). Paste this and fill in the `<…>` parts.
+
+Leave `APP_KEY` and the two `VAPID_…_KEY` lines **empty**: the first deploy makes them on the
+server and writes them into this file, so no secret key is ever copied from one place to another.
+The deploy also sets the file's permissions to `600` (only your account can read it).
 
 ```dotenv
 APP_NAME="Gede Maitree Club"
 APP_ENV=production
-APP_KEY=<from key:generate>
+APP_KEY=
 APP_DEBUG=false
 APP_URL=https://dev.gedemaitreeclub.com
 APP_LOCALE=en
@@ -106,7 +104,7 @@ DB_CONNECTION=pgsql
 DB_HOST=localhost
 DB_PORT=5432
 DB_DATABASE=gedemaitreeclub_dev
-DB_USERNAME=gedemaitreeclub_dev
+DB_USERNAME=gedemaitreeclub_devuser
 DB_PASSWORD=<from step 2>
 
 SESSION_DRIVER=database
@@ -120,19 +118,14 @@ TRUSTED_PROXIES=cloudflare
 FILESYSTEM_DISK=local
 MEDIA_DISK=public
 
-# Email: a mailbox made in cPanel → Email Accounts (or the club's Gmail with an app password)
-MAIL_MAILER=smtp
-MAIL_SCHEME=smtps
-MAIL_HOST=mail.gedemaitreeclub.com
-MAIL_PORT=465
-MAIL_USERNAME=<no-reply@gedemaitreeclub.com>
-MAIL_PASSWORD=<that mailbox's password>
+# Email through the server's own mail system: no mailbox or password needed
+MAIL_MAILER=sendmail
 MAIL_FROM_ADDRESS="no-reply@gedemaitreeclub.com"
 MAIL_FROM_NAME="Gede Maitree Club"
 
-VAPID_PUBLIC_KEY=<from push:keys>
-VAPID_PRIVATE_KEY=<from push:keys>
-VAPID_SUBJECT="mailto:<the club's email>"
+VAPID_PUBLIC_KEY=
+VAPID_PRIVATE_KEY=
+VAPID_SUBJECT="mailto:no-reply@gedemaitreeclub.com"
 
 OTP_DRIVER=log
 CLUB_UPI_ID=<club>@<bank>
@@ -143,9 +136,11 @@ RAZORPAY_KEY_SECRET=
 RAZORPAY_WEBHOOK_SECRET=
 ```
 
-Then set the file's permissions to `600` (File Manager → right-click → Change Permissions), so
-only your account can read it.
-
+- `MAIL_MAILER=sendmail` sends through cPanel's own mail server. While the domain's DNS (at
+  Cloudflare) has no SPF/DKIM records for this server, Gmail may put these emails in **spam**: look
+  there for the password link in step 9. cPanel → **Email Deliverability** shows the records to add
+  at Cloudflare. For the live site, a real mailbox over SMTP (`MAIL_MAILER=smtp`, `MAIL_HOST`,
+  `MAIL_PORT=465`, `MAIL_USERNAME`, `MAIL_PASSWORD`) is the more reliable choice.
 - `DB_HOST=localhost` uses the server's own PostgreSQL. If the first deploy says it cannot connect,
   try `DB_HOST=/var/run/postgresql`.
 - `QUEUE_IN_SCHEDULER=true`: shared hosting cannot keep a queue worker running, so the cron job
@@ -166,17 +161,18 @@ Only `public/` is served, so `.env`, `storage/` and the code cannot be downloade
 1. cPanel → **Manage API Tokens** → **Create**: name `github-deploy`, no expiry date (or one year,
    then renew). Copy the token: cPanel shows it only once.
 2. GitHub → repository → **Settings → Environments** → `dev` (the first deploy made it; otherwise
-   **New environment** `dev`) → **Environment secrets → Add secret**, four times:
+   **New environment** `dev`):
 
-   | Name | Value |
-   |---|---|
-   | `CPANEL_HOST` | `s13429.bom1.stableserver.net` |
-   | `CPANEL_USER` | `gedemaitreeclub` |
-   | `CPANEL_TOKEN` | the token |
-   | `CPANEL_REPO_ROOT` | `/home/gedemaitreeclub/repositories/gede-maitree-club-dev` |
+   | Where | Name | Value |
+   |---|---|---|
+   | Environment variables | `CPANEL_HOST` | `s13429.bom1.stableserver.net` |
+   | Environment variables | `CPANEL_USER` | `gedemaitreeclub` |
+   | Environment variables | `CPANEL_REPO_ROOT` | `/home/gedemaitreeclub/repositories/gede-maitree-club-dev` |
+   | **Environment secrets** | `CPANEL_TOKEN` | the token |
 
-   The secrets belong to the `dev` environment, so a deploy of `develop` can only ever reach the
-   dev site's repository. The live site gets its own `production` environment (step 11).
+   Only the token is secret. Everything belongs to the `dev` environment, so a deploy of `develop`
+   can only ever reach the dev site's repository. The live site gets its own `production`
+   environment (step 11).
 
 `CPANEL_HOST` is the server's own name, not the IP and not the domain: its certificate matches,
 and the domain goes through Cloudflare, which does not pass port 2083.
@@ -198,8 +194,11 @@ Deploy** (latest deployment), or `~/.cpanel/logs/` in File Manager.
 cPanel → **Cron Jobs** → Common settings: *Once Per Minute* → Command:
 
 ```
-cd $HOME/club && /opt/cpanel/ea-php84/root/usr/bin/php artisan schedule:run >> /dev/null 2>&1
+test -f $HOME/club/artisan -a -f $HOME/club/.env && cd $HOME/club && /opt/cpanel/ea-php84/root/usr/bin/php artisan schedule:run >> /dev/null 2>&1
 ```
+
+The `test -f …` part keeps it quiet until the first deploy has put the app and `.env` in place.
+(This cron job is already set up for the dev site.)
 
 This adds the monthly dues on the 1st, expires unfinished checkouts, deletes old import files and
 sends queued notifications. Set "Cron Email" to an address you read, at least for the first days.
@@ -249,14 +248,14 @@ site is set up beside it, the same way, with its own folder, database and secret
 |---|---|---|
 | Branch → release branch | `develop` → `deploy-dev` | `main` → `deploy` |
 | App folder / document root | `~/club` / `club/public` | `~/club-live` / `club-live/public` |
-| Database and user | `gedemaitreeclub_dev` | `gedemaitreeclub_live` |
+| Database / user | `gedemaitreeclub_dev` / `gedemaitreeclub_devuser` | `gedemaitreeclub_live` / `gedemaitreeclub_liveuser` |
 | cPanel Git repository | `repositories/gede-maitree-club-dev` | `repositories/gede-maitree-club-live` |
 | GitHub environment | `dev` | `production` |
 
-1. Database and user `live` (step 2).
+1. Database `live` and user `liveuser` (step 2).
 2. Create the folder `club-live` and its `.env` (step 4) with `APP_URL=https://gedemaitreeclub.com`,
-   the live database and a **new** `APP_KEY`. Keep the same VAPID keys only if dev subscriptions
-   should carry over (normally make new ones).
+   the live database, and `APP_KEY` and the VAPID keys left empty: the first deploy makes new ones
+   for the live site.
 3. GitHub → Settings → Secrets and variables → Actions → **Variables** → `PRODUCTION_ENABLED` =
    `true`, then merge `develop` into `main` (or Actions → Deploy → Run workflow → `main`). This
    creates the `deploy` branch.

@@ -46,7 +46,31 @@ Artisan::command('payments:expire {--minutes= : Minutes after which an unfinishe
     return 0;
 })->purpose('Mark checkouts that were started but never paid as expired');
 
-Artisan::command('push:keys', function (): int {
+Artisan::command('push:keys {--write : Put new keys into .env if it has none yet (used by the server deploy), never replacing existing ones}', function (): int {
+    if ($this->option('write')) {
+        $path = app()->environmentFilePath();
+        $env = is_file($path) ? (string) file_get_contents($path) : '';
+
+        if (preg_match('/^VAPID_PUBLIC_KEY=\S+/m', $env) && preg_match('/^VAPID_PRIVATE_KEY=\S+/m', $env)) {
+            $this->info('.env already has VAPID keys: left as they are.');
+
+            return 0;
+        }
+
+        $keys = VAPID::createVapidKeys();
+        foreach (['VAPID_PUBLIC_KEY' => $keys['publicKey'], 'VAPID_PRIVATE_KEY' => $keys['privateKey']] as $name => $value) {
+            $line = "{$name}={$value}";
+            $env = preg_match("/^{$name}=.*$/m", $env)
+                ? (string) preg_replace("/^{$name}=.*$/m", $line, $env)
+                : rtrim($env, "\n")."\n{$line}\n";
+        }
+
+        file_put_contents($path, $env);
+        $this->info('New VAPID keys written to .env.');
+
+        return 0;
+    }
+
     $keys = VAPID::createVapidKeys();
 
     $this->info('Put these in .env (once; changing them later means everyone turns notifications on again):');
