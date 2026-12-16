@@ -1,9 +1,14 @@
 name: Deploy
 
-# After CI passes on a push: build a release (Composer packages without dev tools, Vite assets),
-# commit it to a release branch, then ask cPanel to pull that branch and run .cpanel.yml
-# (deploy/cpanel-deploy.sh). The server needs no SSH, Composer or Node. docs/deploy-cpanel.md
-# explains the one-time setup.
+# Called by CI (.github/workflows/ci.yml, job `deploy`) after the tests pass on a push, or run
+# by hand (Actions → Deploy → Run workflow → branch). Builds a release (Composer packages without
+# dev tools, Vite assets), commits it to a release branch, then asks cPanel to pull that branch
+# and run .cpanel.yml (deploy/cpanel-deploy.sh). The server needs no SSH, Composer or Node.
+# docs/deploy-cpanel.md explains the one-time setup.
+#
+# Called from CI rather than started by a `workflow_run` event: GitHub runs a workflow_run
+# workflow from the default branch (main), so a change to this file on develop would not be used
+# until it reached main. A called workflow comes from the same commit as the CI run.
 #
 #   branch    →  site                          release branch  app folder   GitHub environment
 #   develop   →  https://dev.gedemaitreeclub.com   deploy-dev      ~/club       dev
@@ -22,25 +27,14 @@ name: Deploy
 # Without them the release is still built and pushed; cPanel is just not told.
 
 on:
-  workflow_run:
-    workflows: [CI]
-    types: [completed]
-    branches: [develop, main]
+  workflow_call:
   workflow_dispatch:
-
-concurrency:
-  group: deploy-${{ github.event.workflow_run.head_branch || github.ref_name }}
-  cancel-in-progress: false
 
 permissions:
   contents: write
 
 jobs:
   target:
-    # Only a CI run for a push that passed (not pull requests), or a manual run.
-    if: >-
-      github.event_name == 'workflow_dispatch' ||
-      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
     runs-on: ubuntu-latest
     outputs:
       go: ${{ steps.pick.outputs.go }}
@@ -51,8 +45,8 @@ jobs:
     steps:
       - id: pick
         env:
-          BRANCH: ${{ github.event.workflow_run.head_branch || github.ref_name }}
-          SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+          BRANCH: ${{ github.ref_name }}
+          SHA: ${{ github.sha }}
           PRODUCTION_ENABLED: ${{ vars.PRODUCTION_ENABLED }}
         run: |
           echo "sha=$SHA" >> "$GITHUB_OUTPUT"
@@ -78,6 +72,10 @@ jobs:
     if: needs.target.outputs.go == 'true'
     runs-on: ubuntu-latest
     environment: ${{ needs.target.outputs.environment }}
+    # One deploy per site at a time; a newer one waits for the running one.
+    concurrency:
+      group: deploy-${{ needs.target.outputs.environment }}
+      cancel-in-progress: false
     env:
       SHA: ${{ needs.target.outputs.sha }}
       RELEASE_BRANCH: ${{ needs.target.outputs.release_branch }}

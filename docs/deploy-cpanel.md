@@ -30,7 +30,9 @@ merge into develop ─► CI (tests, Pint, Larastan) ─► Deploy workflow (Git
 
 - The server needs **no SSH, Composer or Node**: the release branch already holds `vendor/` and
   `public/build/`.
-- If CI fails, nothing is deployed.
+- If CI fails, nothing is deployed. The deploy is the last job of the CI run itself
+  (`.github/workflows/ci.yml` → `deploy`, which calls `deploy.yml`), so it always uses the
+  workflow files of the branch being deployed.
 - `.env` and `storage/` (settings, uploads, logs) in each app folder belong to the server and are
   never overwritten.
 
@@ -291,4 +293,5 @@ site is set up beside it, the same way, with its own folder, database and secret
 | Deploy log: `password authentication failed for user …` | `.env` read the password wrongly (a `#` or `$` in it) | Put it in single quotes: `DB_PASSWORD='…'` |
 | GitHub: "cPanel will not deploy …" or "started no deployment" | cPanel deploys only a clean repository folder: an `error_log` (or any file not in Git) in `~/repositories/…` blocks it | Delete that file in File Manager, run Deploy again. The deploy script now runs PHP so that no `error_log` is written there. |
 | Every page is a plain `404 Not Found` from the server | The app folder is `0700`, so the web server cannot reach `public/` | The deploy sets it to `0711`; by hand: File Manager → `club` → Permissions → `711` |
+| A merge into `develop` passes CI but the server never updates ("secrets … not set" from a run listed under `main`) | An old Deploy workflow started by `workflow_run`: GitHub runs those from `main`'s copy of the file | Fixed: the deploy is now a job of CI. Until `main` has this version too, its old copy may still start a harmless extra run |
 | The site signs everybody out after a deploy | `APP_KEY` changed (an old `.env` editor tab was saved over the server's keys) | Never save `.env` from a tab opened before the first deploy; reopen it first |
