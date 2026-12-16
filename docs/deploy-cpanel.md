@@ -105,7 +105,7 @@ DB_HOST=localhost
 DB_PORT=5432
 DB_DATABASE=gedemaitreeclub_dev
 DB_USERNAME=gedemaitreeclub_devuser
-DB_PASSWORD=<from step 2>
+DB_PASSWORD='<from step 2>'
 
 SESSION_DRIVER=database
 SESSION_LIFETIME=120
@@ -141,6 +141,10 @@ RAZORPAY_WEBHOOK_SECRET=
   there for the password link in step 9. cPanel → **Email Deliverability** shows the records to add
   at Cloudflare. For the live site, a real mailbox over SMTP (`MAIL_MAILER=smtp`, `MAIL_HOST`,
   `MAIL_PORT=465`, `MAIL_USERNAME`, `MAIL_PASSWORD`) is the more reliable choice.
+- Keep the password in **single quotes**: cPanel's generated passwords contain symbols such as `#`
+  or `$`, which `.env` would otherwise read as a comment or a variable.
+- Once the first deploy has run, do not save `.env` from an editor tab that was opened **before**
+  it: that tab still shows the empty `APP_KEY` and VAPID lines and would wipe the server's keys.
 - `DB_HOST=localhost` uses the server's own PostgreSQL. If the first deploy says it cannot connect,
   try `DB_HOST=/var/run/postgresql`.
 - `QUEUE_IN_SCHEDULER=true`: shared hosting cannot keep a queue worker running, so the cron job
@@ -279,3 +283,12 @@ site is set up beside it, the same way, with its own folder, database and secret
   the site **stays** in maintenance mode, so nobody uses a half-updated site: fix the cause and
   deploy again.
 - Errors: `~/club/storage/logs/` (dev) or `~/club-live/storage/logs/` (live), in File Manager.
+
+## Troubleshooting (all met on the first dev deploy, 16 Dec 2026)
+
+| What you see | Why | Fix |
+|---|---|---|
+| Deploy log: `password authentication failed for user …` | `.env` read the password wrongly (a `#` or `$` in it) | Put it in single quotes: `DB_PASSWORD='…'` |
+| GitHub: "cPanel will not deploy …" or "started no deployment" | cPanel deploys only a clean repository folder: an `error_log` (or any file not in Git) in `~/repositories/…` blocks it | Delete that file in File Manager, run Deploy again. The deploy script now runs PHP so that no `error_log` is written there. |
+| Every page is a plain `404 Not Found` from the server | The app folder is `0700`, so the web server cannot reach `public/` | The deploy sets it to `0711`; by hand: File Manager → `club` → Permissions → `711` |
+| The site signs everybody out after a deploy | `APP_KEY` changed (an old `.env` editor tab was saved over the server's keys) | Never save `.env` from a tab opened before the first deploy; reopen it first |
