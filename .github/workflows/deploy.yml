@@ -160,7 +160,14 @@ jobs:
               -H "Authorization: cpanel ${CPANEL_USER}:${CPANEL_TOKEN}" \
               "https://${CPANEL_HOST}:2083/execute/${fn}" "$@"
           }
-          ok() { jq -e '.status == 1' >/dev/null <<<"$1" || { echo "::error::cPanel said: $(jq -r '(.errors // []) | join("; ")' <<<"$1")"; exit 1; }; }
+          ok() {
+            # Not JSON at all (a login page, a firewall/captcha page, a proxy error): show its start.
+            if ! jq -e . >/dev/null 2>&1 <<<"$1"; then
+              echo "::error::cPanel did not answer with JSON. The answer began with: $(tr -s '[:space:]' ' ' <<<"$1" | cut -c1-300)"
+              exit 1
+            fi
+            jq -e '.status == 1' >/dev/null <<<"$1" || { echo "::error::cPanel said: $(jq -r '(.errors // []) | join("; ")' <<<"$1")"; exit 1; }
+          }
 
           echo "Pulling $RELEASE_BRANCH on the server…"
           out=$(uapi VersionControl/update --data-urlencode "repository_root=${CPANEL_REPO_ROOT}" --data-urlencode "branch=${RELEASE_BRANCH}")
