@@ -68,3 +68,14 @@ jobs:
 
       - name: Tests
         run: php artisan test
+
+  # After the tests pass on a push to develop (dev site) or main (live site, once enabled):
+  # build the release and have cPanel deploy it (.github/workflows/deploy.yml). Pull requests
+  # are only tested, never deployed.
+  deploy:
+    needs: tests
+    if: github.event_name == 'push'
+    uses: ./.github/workflows/deploy.yml
+    secrets: inherit
+    permissions:
+      contents: write
